@@ -27,7 +27,7 @@ npm run dev
 
 ## Connect your agent
 
-`hozoUiCatalog` builds directly on A2UI's Basic Catalog (18 standard components + 14 built-in functions) and adds 9 non-overlapping Hozo extensions (`Alert`, `Badge`, `Accordion`, `Select`, `Switch`, `Progress`, `Spinner`, `NumberInput`, `Table`). Give your agent this schema in its prompt or structured output:
+`hozoUiCatalog` builds directly on A2UI's Basic Catalog (18 standard components + 14 built-in functions) and adds 10 non-overlapping Hozo extensions (`Alert`, `Badge`, `Accordion`, `Select`, `Switch`, `Progress`, `Spinner`, `NumberInput`, `DateRangePicker`, `Table`). Give your agent this schema in its prompt or structured output:
 
 ```sh
 npx @hozo/cli spec a2ui --format json

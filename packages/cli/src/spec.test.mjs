@@ -218,6 +218,7 @@ test('hozo spec a2ui exports the JSON Schema 2020-12 catalog in text, json, and 
     'CheckBox',
     'ChoicePicker',
     'Column',
+    'DateRangePicker',
     'DateTimeInput',
     'Divider',
     'Icon',

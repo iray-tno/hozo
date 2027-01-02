@@ -1,6 +1,6 @@
 ---
 title: "エージェント駆動 UI（A2UI）"
-description: "DOM に依存しないレンダラー、JSONL／SSE パーサー、Basic Catalog と Hozo の拡張を統合した 27 種類のコンポーネントで、A2UI v1.0 を Web と React Native に表示します。"
+description: "DOM に依存しないレンダラー、JSONL／SSE パーサー、Basic Catalog と Hozo の拡張を統合した 28 種類のコンポーネントで、A2UI v1.0 を Web と React Native に表示します。"
 sidebar:
   order: 1
 ---
@@ -48,7 +48,7 @@ Next.js と Expo では [`@hozo/ui`](../../components/) と同様に `tsconfig.j
 
 - **`@hozo/a2ui`** は DOM に依存しないリアクティブストア（`createA2uiStore`）、カタログ構築関数（`defineA2uiCatalog`、`defineA2uiComponent`、`extendA2uiCatalog`）、プロトコルスキーマ、JSON Pointer のヘルパー、JSONL／SSE の解析機能（`createA2uiJsonlParser`、`createA2uiSseParser`、`consumeA2uiStream`）、`<A2uiSurface />` を提供します。
 - **`@hozo/a2ui/schemas`** は JSX と React に依存しない厳格な Zod 4 スキーマ（`hozoUiSchemaCatalog`、`HOZO_A2UI_CATALOG_ID`、`extendA2uiSchemaCatalog`、`exportCatalogJsonSchema`）を CLI、バックエンドの検証、エージェントのシステムプロンプト向けに提供します。
-- **`@hozo/a2ui/catalog`** は Basic Catalog の全 18 コンポーネントに、機能が重複しない `@hozo/ui` の拡張 9 種類を加えた統合カタログ（`hozoUiCatalog`、`createHozoUiCatalog`、計 27 コンポーネントと組み込み関数 14 個）をソースで配布します。アプリのテーマを使って Web（`@hozo/vite`、`@hozo/next`）または Native（`@hozo/metro`）でコンパイルします。
+- **`@hozo/a2ui/catalog`** は Basic Catalog の全 18 コンポーネントに、機能が重複しない `@hozo/ui` の拡張 10 種類を加えた統合カタログ（`hozoUiCatalog`、`createHozoUiCatalog`、計 28 コンポーネントと組み込み関数 14 個）をソースで配布します。アプリのテーマを使って Web（`@hozo/vite`、`@hozo/next`）または Native（`@hozo/metro`）でコンパイルします。
 
 任意で [`@hozo/a2ui/basic`](#basic-catalog-を使うエージェント) と [`@hozo/a2ui/charts`](#グラフの追加) も使えます。
 
@@ -101,7 +101,7 @@ export function AgentPanel() {
 
 ## Basic Catalog を使うエージェント
 
-`hozoUiCatalog`（`urn:hozo:a2ui:ui:v2`）は A2UI の [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic) を直接拡張しています。Basic の全 18 コンポーネントと 14 関数に加え、機能が重複しない Hozo の拡張 9 種類（`Alert`、`Badge`、`Accordion`、`Select`、`Switch`、`Progress`、`Spinner`、`NumberInput`、`Table`）を同じ表示面ですぐに使えます。
+`hozoUiCatalog`（`urn:hozo:a2ui:ui:v2`）は A2UI の [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic) を直接拡張しています。Basic の全 18 コンポーネントと 14 関数に加え、機能が重複しない Hozo の拡張 10 種類（`Alert`、`Badge`、`Accordion`、`Select`、`Switch`、`Progress`、`Spinner`、`NumberInput`、`DateRangePicker`、`Table`）を同じ表示面ですぐに使えます。
 
 外部のエージェントが `HOZO_A2UI_CATALOG_ID` の代わりに標準の Basic Catalog ID（`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json` または v0.9.1 の ID）を送る場合は、`hozoUiCatalog` と一緒に `a2uiBasicCatalogs` を登録します。使う ID は表示面ごとに指定します。
 
@@ -138,7 +138,7 @@ const catalog = createHozoUiCatalog({ media: a2uiBasicMedia })
 
 ## グラフの追加
 
-表示するアプリに `@hozo/charts` をインストールします。Native では `react-native-svg` もアプリに追加し、再ビルドします。既定のカタログの代わりに拡張カタログを登録します。Basic と Hozo UI の全 27 コンポーネントにグラフ 3 種類が加わり、計 30 種類になります。
+表示するアプリに `@hozo/charts` をインストールします。Native では `react-native-svg` もアプリに追加し、再ビルドします。既定のカタログの代わりに拡張カタログを登録します。Basic と Hozo UI の全 28 コンポーネントにグラフ 3 種類が加わり、計 31 種類になります。
 
 ```ts
 import { createA2uiStore } from '@hozo/a2ui'
@@ -194,7 +194,7 @@ WebSocket やネイティブのイベントエミッターなどプッシュ型�
 
 ## アプリ固有のコンポーネントを追加する
 
-`extendA2uiCatalog`（ランタイムと UI）と `extendA2uiSchemaCatalog`（バックエンドやシステムプロンプト用の JSX を含まないスキーマ出力）で、組み込みの Basic と `@hozo/ui` の全 27 コンポーネントを残して拡張します。
+`extendA2uiCatalog`（ランタイムと UI）と `extendA2uiSchemaCatalog`（バックエンドやシステムプロンプト用の JSX を含まないスキーマ出力）で、組み込みの Basic と `@hozo/ui` の全 28 コンポーネントを残して拡張します。
 
 ```tsx
 import { defineA2uiComponent, extendA2uiCatalog } from '@hozo/a2ui'
@@ -260,14 +260,16 @@ Basic Catalog 用は `@hozo/a2ui/basic/schemas` の `a2uiBasicSchemaCatalog` で
 
 ## 既存のエージェントと組み合わせる
 
-`hozoUiCatalog`（`urn:hozo:a2ui:ui:v2`）は A2UI の [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic) を包含しているため、Basic のコンポーネントと関数をすべてそのまま使えます。Hozo の拡張 9 種類も使うには、エージェントに [Hozo のスキーマを渡し](#カタログのスキーマを出力する)、`catalogId` に `HOZO_A2UI_CATALOG_ID` を送るよう指定します。外部のエージェントが標準の Basic Catalog ID を送る場合は [`a2uiBasicCatalogs` も登録](#basic-catalog-を使うエージェント)します。ストアにないカタログを指定すると表示面は描画されず、`onError` に `UNKNOWN_CATALOG` が届きます。
+`hozoUiCatalog`（`urn:hozo:a2ui:ui:v2`）は A2UI の [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic) を包含しているため、Basic のコンポーネントと関数をすべてそのまま使えます。Hozo の拡張 10 種類も使うには、エージェントに [Hozo のスキーマを渡し](#カタログのスキーマを出力する)、`catalogId` に `HOZO_A2UI_CATALOG_ID` を送るよう指定します。外部のエージェントが標準の Basic Catalog ID を送る場合は [`a2uiBasicCatalogs` も登録](#basic-catalog-を使うエージェント)します。ストアにないカタログを指定すると表示面は描画されず、`onError` に `UNKNOWN_CATALOG` が届きます。
 
 ## カタログとセキュリティの境界
 
-`hozoUiCatalog` は A2UI の Basic Catalog、`@hozo/ui`、`@hozo/core` に基づく **27 種類のコンポーネント**を提供します。
+`hozoUiCatalog` は A2UI の Basic Catalog、`@hozo/ui`、`@hozo/core` に基づく **28 種類のコンポーネント**を提供します。
 
 - **A2UI Basic Catalog（18 種類）** は `Text`（安全な Markdown）、`Row`、`Column`、`List`、`Card`、`Tabs`、`Divider`、`Icon`、`Image`、`Video`、`AudioPlayer`、`Button`、`Modal`、`TextField`、`CheckBox`、`ChoicePicker`、`Slider`、`DateTimeInput` です。
-- **Hozo の拡張（9 種類）** は `Alert`、`Badge`、`Accordion`、`Select`、`Switch`、`Progress`、`Spinner`、`NumberInput`、`Table` です。
+- **Hozo の拡張（10 種類）** は `Alert`、`Badge`、`Accordion`、`Select`、`Switch`、`Progress`、`Spinner`、`NumberInput`、`DateRangePicker`、`Table` です。
+
+集計期間は `DateRangePicker` の `value` に `{"@path":"/period"}` を指定します。開始日と終了日を選ぶと、両端を含む日付の組（例：`["2028-02-28","2028-02-29"]`）を一度に書き込みます。タイムゾーン変換は行いません。
 
 すべてのコンポーネントスキーマに `.strict()`（`additionalProperties: false`）を適用します。Hozo の拡張の列挙値（`Alert.tone`、`Alert.live`、`Badge.tone`、`Spinner.size`）は `@hozo/ui/spec.json` から直接取得します。
 

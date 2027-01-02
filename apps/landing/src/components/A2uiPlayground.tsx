@@ -127,7 +127,7 @@ const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
       value: [
         { label: 'web-bundle: passed' },
         { label: 'native-metro: passed' },
-        { label: 'a2ui-schemas: 27 strict components' },
+        { label: 'a2ui-schemas: 28 strict components' },
       ],
     },
   },

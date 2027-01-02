@@ -3,6 +3,7 @@ export {
   AccordionSchema,
   AlertSchema,
   BadgeSchema,
+  DateRangePickerSchema,
   HOZO_A2UI_CATALOG_ID,
   HOZO_EXTENSION_SCHEMA_ENTRIES,
   hozoUiSchemaCatalog,

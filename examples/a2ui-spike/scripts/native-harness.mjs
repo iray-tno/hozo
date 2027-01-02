@@ -33,6 +33,7 @@ export async function buildNativeCatalogHarness() {
     'packages/ui/src/calendar-look.ts',
     'packages/ui/src/card.tsx',
     'packages/ui/src/date-picker.tsx',
+    'packages/ui/src/date-range-picker.tsx',
     'packages/ui/src/date-time-picker.tsx',
     'packages/ui/src/dialog.tsx',
     'packages/ui/src/field.tsx',
@@ -185,6 +186,7 @@ export async function buildNativeCatalogHarness() {
               `export { HozoButton as Button } from ${JSON.stringify(filename('packages/ui/src/button.tsx'))};`,
               `export { HozoCard as Card } from ${JSON.stringify(filename('packages/ui/src/card.tsx'))};`,
               `export { HozoDatePicker as DatePicker } from ${JSON.stringify(filename('packages/ui/src/date-picker.tsx'))};`,
+              `export { HozoDateRangePicker as DateRangePicker } from ${JSON.stringify(filename('packages/ui/src/date-range-picker.tsx'))};`,
               `export { HozoDateTimePicker as DateTimePicker } from ${JSON.stringify(filename('packages/ui/src/date-time-picker.tsx'))};`,
               `export { Dialog } from ${JSON.stringify(filename('packages/ui/src/dialog.tsx'))};`,
               `export { HozoChip as Chip } from ${JSON.stringify(filename('packages/ui/src/chip.tsx'))};`,
@@ -267,6 +269,7 @@ export async function buildNativeCatalogHarness() {
           builder.onLoad({ filter: /.*/, namespace: 'hozo-form-subset' }, () => ({
             contents: [
               `export { HozoDatePicker as DatePicker } from ${JSON.stringify(filename('packages/form/src/date-picker.native.tsx'))};`,
+              `export { HozoDateRangePicker as DateRangePicker } from ${JSON.stringify(filename('packages/form/src/date-range-picker.native.tsx'))};`,
               `export { HozoDateTimePicker as DateTimePicker } from ${JSON.stringify(filename('packages/form/src/date-time-picker.native.tsx'))};`,
               `export { Field } from ${JSON.stringify(filename('packages/form/src/field.native.tsx'))};`,
               `export { useInputGroupField } from ${JSON.stringify(filename('packages/form/src/input-group-context.ts'))};`,
@@ -378,7 +381,7 @@ export async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:accordion|button|calendar-day|card|chip|code-block|date-picker|date-time-picker|dialog|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|time-picker|toggle)|a2ui[/\\]src[/\\](?:(?:hozo|charts)-catalog|basic-[a-z]+))\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:accordion|button|calendar-day|card|chip|code-block|date-picker|date-range-picker|date-time-picker|dialog|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|time-picker|toggle)|a2ui[/\\]src[/\\](?:(?:hozo|charts)-catalog|basic-[a-z]+))\.tsx$/,
             },
             ({ path: file }) => ({
               // Null for a module with nothing to compile, such as `field.tsx`.

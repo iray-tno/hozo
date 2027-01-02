@@ -10,7 +10,7 @@ DOM-free [A2UI](https://github.com/a2ui-project/a2ui) v1.0 (+ v0.9.1) renderer, 
 
 - **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`, `extendA2uiCatalog`), protocol schemas & JSON Pointer helpers, function evaluators, JSONL/SSE streaming parsers (`createA2uiJsonlParser`, `createA2uiSseParser`, `consumeA2uiStream`), and `<A2uiSurface />`. Uses only React (`useSyncExternalStore`, `createElement`, `Fragment`) and `zod` — zero DOM globals, zero Custom Elements, zero `react-dom`.
 - **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, `extendA2uiSchemaCatalog`, and `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
-- **`@hozo/a2ui/catalog`** — Source-distributed unified catalog (`hozoUiCatalog`, `createHozoUiCatalog`): A2UI's Basic Catalog (18 standard components + 14 built-in functions) extended with 9 non-overlapping `@hozo/ui` components. Like `@hozo/ui`, it is compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) Hozo build against your project's theme.
+- **`@hozo/a2ui/catalog`** — Source-distributed unified catalog (`hozoUiCatalog`, `createHozoUiCatalog`): A2UI's Basic Catalog (18 standard components + 14 built-in functions) extended with 10 non-overlapping `@hozo/ui` components. Like `@hozo/ui`, it is compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) Hozo build against your project's theme.
 - **`@hozo/a2ui/basic`** — Standalone A2UI Basic Catalog (`a2uiBasicCatalogs`, `createA2uiBasicCatalogs`) for external agents that send A2UI's standard v1.0 or v0.9.1 Basic Catalog IDs directly.
 - **`@hozo/a2ui/charts`** — Optional chart extension (`hozoChartsCatalog`, `createHozoChartsCatalog`) adding `BarChart`, `LineChart`, and `PieChart` onto the unified catalog.
 
@@ -83,9 +83,9 @@ Pressing **Approve** calls `onAction`. A message the catalog does not accept cha
 
 ## Catalog and protocol features
 
-- **27 semantic components** (18 A2UI Basic + 9 non-overlapping `@hozo/ui` extensions):
+- **28 semantic components** (18 A2UI Basic + 10 non-overlapping `@hozo/ui` extensions):
   - **A2UI Basic Catalog (18)**: `Text` (safe Markdown), `Row`, `Column`, `List`, `Card`, `Tabs`, `Divider`, `Icon`, `Image`, `Video`, `AudioPlayer`, `Button`, `Modal`, `TextField`, `CheckBox`, `ChoicePicker`, `Slider`, and `DateTimeInput`.
-  - **Hozo extensions (9)**: `Alert`, `Badge`, `Accordion`, `Select`, `Switch`, `Progress`, `Spinner`, `NumberInput`, and `Table` — all supporting Basic's `weight` inside `Row` / `Column`.
+  - **Hozo extensions (10)**: `Alert`, `Badge`, `Accordion`, `Select`, `Switch`, `Progress`, `Spinner`, `NumberInput`, `DateRangePicker`, and `Table` — all supporting Basic's `weight` inside `Row` / `Column`.
 - **14 built-in Basic functions** (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`, `formatNumber`, `formatCurrency`, `formatDate`, `pluralize`, `openUrl`) with client-side `@checks` validation and tree-scoped `store.validateSurface(surfaceId, rootId?)`.
 - **Both protocol versions as written**: v0.9.1's `{ call, args }` functions and v1.0's `@call` and `@index` are read, and each reply carries the version of the surface it answers. `createSurface.theme` and `metadata` are accepted and not used: the look comes from your Hozo theme.
 - **`sendDataModel`**: when `createSurface.sendDataModel` is `true`, dispatched actions include a cloned snapshot of the surface's `dataModel`.
@@ -93,9 +93,22 @@ Pressing **Approve** calls `onAction`. A message the catalog does not accept cha
 - **Catalog options & media players**: call `createHozoUiCatalog({ locale, openUrl, labels, icons, media })` to customize localization, link opening, icons, or pass `media: a2uiBasicMedia` from `@hozo/a2ui/basic/media` (requires `@hozo/media`, plus `expo-video` and `expo-audio` on Native).
 - **Catalog extension**: layer domain-specific components onto `hozoUiCatalog` and `hozoUiSchemaCatalog` with `extendA2uiCatalog` / `extendA2uiSchemaCatalog`.
 
+Bind a reporting period to one field:
+
+```json
+{"id":"period","component":"DateRangePicker","label":"Reporting period","value":{"@path":"/period"}}
+```
+
+Use two inclusive dates in order, for example `["2028-02-28","2028-02-29"]`.
+Both days may be the same. The picker writes the pair only after the second
+choice, without converting through a time zone. A missing or null value
+starts empty. Invalid dates, timestamps and reversed ranges show an alert
+and leave the model untouched until the reader picks a replacement.
+Set `disabled` to prevent editing.
+
 ## Standalone A2UI Basic Catalog
 
-Because `hozoUiCatalog` extends A2UI's [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic), agents using `HOZO_A2UI_CATALOG_ID` (`urn:hozo:a2ui:ui:v2`) can mix standard Basic components (`Icon`, `Image`, `Row`, `Column`, `ChoicePicker`, etc.) and Hozo extensions (`Alert`, `Badge`, `Table`, `NumberInput`, `Select`, etc.) on the same surface.
+Because `hozoUiCatalog` extends A2UI's [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic), agents using `HOZO_A2UI_CATALOG_ID` (`urn:hozo:a2ui:ui:v2`) can mix standard Basic components (`Icon`, `Image`, `Row`, `Column`, `ChoicePicker`, etc.) and Hozo extensions (`Alert`, `Badge`, `Table`, `NumberInput`, `DateRangePicker`, `Select`, etc.) on the same surface.
 
 If an external agent you do not control sends A2UI's own Basic Catalog ID (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json` or the v0.9.1 ID) directly, register `a2uiBasicCatalogs` beside `hozoUiCatalog`:
 
@@ -138,7 +151,7 @@ Every component schema enforces `.strict()` (`additionalProperties: false`) and 
 
 Install `@hozo/charts` alongside `@hozo/a2ui` in the app. Neither dependency is needed to export `hozoChartsSchemaCatalog` from `@hozo/a2ui/charts/schemas` with `exportCatalogJsonSchema`, or to keep using the default catalog.
 
-The extended catalog includes all 27 unified Basic + Hozo UI components plus `BarChart`, `LineChart`, and `PieChart` (30 total). Register it and send its ID:
+The extended catalog includes all 28 unified Basic + Hozo UI components plus `BarChart`, `LineChart`, and `PieChart` (31 total). Register it and send its ID:
 
 ```ts
 import { createA2uiStore } from '@hozo/a2ui'

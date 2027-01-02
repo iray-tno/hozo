@@ -446,6 +446,7 @@
   hozoA2uiMessages
     hozo.a2ui.close
     hozo.a2ui.invalidChart
+    hozo.a2ui.invalidRange
     hozo.a2ui.invalidTable
     hozo.a2ui.noData
     hozo.a2ui.noPositive
@@ -729,6 +730,7 @@
   hozoMessages
     hozo.a2ui.close
     hozo.a2ui.invalidChart
+    hozo.a2ui.invalidRange
     hozo.a2ui.invalidTable
     hozo.a2ui.noData
     hozo.a2ui.noPositive
@@ -1428,6 +1430,7 @@
   hozoMessages
     hozo.a2ui.close
     hozo.a2ui.invalidChart
+    hozo.a2ui.invalidRange
     hozo.a2ui.invalidTable
     hozo.a2ui.noData
     hozo.a2ui.noPositive

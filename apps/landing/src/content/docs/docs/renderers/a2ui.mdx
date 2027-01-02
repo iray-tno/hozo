@@ -1,6 +1,6 @@
 ---
 title: "Agent-driven UI (A2UI)"
-description: "Render A2UI v1.0 messages on Web and React Native from one DOM-free renderer, JSONL/SSE stream parsers, and a unified 27-component catalog built on A2UI's Basic Catalog with non-overlapping @hozo/ui extensions."
+description: "Render A2UI v1.0 messages on Web and React Native from one DOM-free renderer, JSONL/SSE stream parsers, and a unified 28-component catalog built on A2UI's Basic Catalog with non-overlapping @hozo/ui extensions."
 sidebar:
   order: 1
 ---
@@ -49,7 +49,7 @@ The default setup uses three entry points:
 
 - **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`, `extendA2uiCatalog`), protocol schemas, JSON Pointer helpers, JSONL/SSE stream parsers (`createA2uiJsonlParser`, `createA2uiSseParser`, `consumeA2uiStream`), and `<A2uiSurface />`.
 - **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, `extendA2uiSchemaCatalog`, `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
-- **`@hozo/a2ui/catalog`** — Source-distributed unified catalog (`hozoUiCatalog`, `createHozoUiCatalog`, 27 components: all 18 A2UI Basic components + 9 non-overlapping `@hozo/ui` extensions and 14 built-in functions), compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) build against your project's theme.
+- **`@hozo/a2ui/catalog`** — Source-distributed unified catalog (`hozoUiCatalog`, `createHozoUiCatalog`, 28 components: all 18 A2UI Basic components + 10 non-overlapping `@hozo/ui` extensions and 14 built-in functions), compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) build against your project's theme.
 
 Two more are optional: [`@hozo/a2ui/basic`](#agents-written-for-a2uis-basic-catalog) and [`@hozo/a2ui/charts`](#optional-charts).
 
@@ -102,7 +102,7 @@ export function AgentPanel() {
 
 ## Agents written for A2UI's Basic Catalog
 
-`hozoUiCatalog` (`urn:hozo:a2ui:ui:v2`) extends A2UI's own [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic) directly: all 18 Basic components and 14 functions work out of the box alongside Hozo's 9 non-overlapping extensions (`Alert`, `Badge`, `Accordion`, `Select`, `Switch`, `Progress`, `Spinner`, `NumberInput`, `Table`) on the same surface.
+`hozoUiCatalog` (`urn:hozo:a2ui:ui:v2`) extends A2UI's own [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic) directly: all 18 Basic components and 14 functions work out of the box alongside Hozo's 10 non-overlapping extensions (`Alert`, `Badge`, `Accordion`, `Select`, `Switch`, `Progress`, `Spinner`, `NumberInput`, `DateRangePicker`, `Table`) on the same surface.
 
 If an external agent you do not control sends A2UI's standard Basic Catalog ID (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json` or v0.9.1) instead of `HOZO_A2UI_CATALOG_ID`, register `a2uiBasicCatalogs` beside `hozoUiCatalog`; each surface names the ID it wants:
 
@@ -139,7 +139,7 @@ Links, pictures and clips come from the agent, so their addresses are checked fi
 
 ## Optional charts
 
-Install `@hozo/charts` in the rendering app. On Native, also install `react-native-svg` in the app and rebuild. Register the extended catalog instead of the default one; it includes all 27 unified Basic + Hozo UI components plus 3 chart components (30 total).
+Install `@hozo/charts` in the rendering app. On Native, also install `react-native-svg` in the app and rebuild. Register the extended catalog instead of the default one; it includes all 28 unified Basic + Hozo UI components plus 3 chart components (31 total).
 
 ```ts
 import { createA2uiStore } from '@hozo/a2ui'
@@ -195,7 +195,7 @@ For push-based transports (WebSockets or native event emitters), call `createA2u
 
 ## Extend the catalog with domain components
 
-Keep the 27 built-in Basic + `@hozo/ui` components and layer app-specific components on top using `extendA2uiCatalog` (runtime + UI) and `extendA2uiSchemaCatalog` (JSX-free schema export for your backend or system prompt):
+Keep the 28 built-in Basic + `@hozo/ui` components and layer app-specific components on top using `extendA2uiCatalog` (runtime + UI) and `extendA2uiSchemaCatalog` (JSX-free schema export for your backend or system prompt):
 
 ```tsx
 import { defineA2uiComponent, extendA2uiCatalog } from '@hozo/a2ui'
@@ -261,14 +261,16 @@ const catalogSchema = exportCatalogJsonSchema(hozoUiSchemaCatalog)
 
 ## Use it with an existing agent
 
-Because `hozoUiCatalog` (`urn:hozo:a2ui:ui:v2`) is a superset of A2UI's [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic), any component or function from the Basic Catalog works unchanged. Give your agent Hozo's exported schema (see [above](#export-the-catalog-schema-for-your-agent)) and have it send `HOZO_A2UI_CATALOG_ID` as the `catalogId` when you also want Hozo's 9 extensions (`Alert`, `Badge`, `Table`, `Accordion`, `Switch`, `Progress`, `Spinner`, `NumberInput`, `Select`), or [register `a2uiBasicCatalogs`](#agents-written-for-a2uis-basic-catalog) beside it if an external agent sends A2UI's standard Basic Catalog ID. A surface that names a catalog the store does not have is not drawn, and `onError` receives `UNKNOWN_CATALOG`.
+Because `hozoUiCatalog` (`urn:hozo:a2ui:ui:v2`) is a superset of A2UI's [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic), any component or function from the Basic Catalog works unchanged. Give your agent Hozo's exported schema (see [above](#export-the-catalog-schema-for-your-agent)) and have it send `HOZO_A2UI_CATALOG_ID` as the `catalogId` when you also want Hozo's 10 extensions (`Alert`, `Badge`, `Table`, `Accordion`, `Switch`, `Progress`, `Spinner`, `NumberInput`, `DateRangePicker`, `Select`), or [register `a2uiBasicCatalogs`](#agents-written-for-a2uis-basic-catalog) beside it if an external agent sends A2UI's standard Basic Catalog ID. A surface that names a catalog the store does not have is not drawn, and `onError` receives `UNKNOWN_CATALOG`.
 
 ## Catalog and security boundary
 
-`hozoUiCatalog` ships **27 semantic components** backed by A2UI's Basic Catalog, `@hozo/ui`, and `@hozo/core`:
+`hozoUiCatalog` ships **28 semantic components** backed by A2UI's Basic Catalog, `@hozo/ui`, and `@hozo/core`:
 
 - **A2UI Basic Catalog (18)**: `Text` (safe Markdown), `Row`, `Column`, `List`, `Card`, `Tabs`, `Divider`, `Icon`, `Image`, `Video`, `AudioPlayer`, `Button`, `Modal`, `TextField`, `CheckBox`, `ChoicePicker`, `Slider`, and `DateTimeInput`.
-- **Hozo extensions (9)**: `Alert`, `Badge`, `Accordion`, `Select`, `Switch`, `Progress`, `Spinner`, `NumberInput`, and `Table`.
+- **Hozo extensions (10)**: `Alert`, `Badge`, `Accordion`, `Select`, `Switch`, `Progress`, `Spinner`, `NumberInput`, `DateRangePicker`, and `Table`.
+
+Use `DateRangePicker` for an inclusive reporting period. Bind `value` to `{"@path":"/period"}`. The second choice writes both dates together, for example `["2028-02-28","2028-02-29"]`, without a time zone conversion.
 
 Every component schema enforces `.strict()` (`additionalProperties: false`) and derives Hozo extension enums (`Alert.tone`, `Alert.live`, `Badge.tone`, `Spinner.size`) directly from `@hozo/ui/spec.json`:
 

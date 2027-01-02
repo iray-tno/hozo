@@ -417,6 +417,7 @@ test('exportCatalogJsonSchema emits JSON Schema 2020-12 with bounded semantic en
     'CheckBox',
     'ChoicePicker',
     'Column',
+    'DateRangePicker',
     'DateTimeInput',
     'Divider',
     'Icon',

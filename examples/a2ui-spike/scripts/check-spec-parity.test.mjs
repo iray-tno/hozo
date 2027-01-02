@@ -47,7 +47,7 @@ const BACKING_COMPONENTS = {
   ChoicePicker: ['Input', 'Chip', 'Checkbox', 'RadioGroup'],
   Slider: ['Slider'],
   DateTimeInput: ['DatePicker', 'TimePicker', 'DateTimePicker'],
-  // 9 non-overlapping Hozo extensions (#3321)
+  // Non-overlapping Hozo extensions (#3321)
   Alert: ['Alert'],
   Badge: ['Badge'],
   Accordion: ['Accordion'],
@@ -55,6 +55,7 @@ const BACKING_COMPONENTS = {
   Switch: ['Switch'],
   Progress: ['Progress'],
   Spinner: ['Spinner'],
+  DateRangePicker: ['DateRangePicker'],
   NumberInput: ['NumberInput'],
   Table: [
     'Table',

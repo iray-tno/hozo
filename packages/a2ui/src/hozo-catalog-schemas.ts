@@ -18,6 +18,22 @@ const weight = z.number().optional().meta({
   description: 'Share of the free space, for a direct child of a Row or Column.',
 })
 
+export const DateRangePickerSchema = z
+  .object({
+    label: z.string().regex(/\S/),
+    value: DataBindingSchema,
+    weight,
+    disabled: DynamicBooleanSchema.optional(),
+  })
+  .strict()
+
+export const dateRangeEntry = {
+  name: 'DateRangePicker',
+  description:
+    'Choose an inclusive date range. Bind value to a pair of YYYY-MM-DD strings in ascending order. Missing or null means empty. Writes both dates together.',
+  schema: DateRangePickerSchema,
+}
+
 export const AlertSchema = z
   .object({
     text: DynamicStringSchema,
@@ -152,6 +168,7 @@ export const TableSchema = z
  * Non-overlapping Hozo extension schemas layered onto A2UI's Basic Catalog (#3321).
  */
 export const HOZO_EXTENSION_SCHEMA_ENTRIES: readonly CatalogComponentSchemaEntry[] = [
+  dateRangeEntry,
   {
     name: 'Alert',
     description: 'Semantic notice or status banner with optional live-region announcement.',
@@ -209,7 +226,7 @@ export const HOZO_EXTENSION_SCHEMA_ENTRIES: readonly CatalogComponentSchemaEntry
 
 /**
  * Pure schema inventory for the unified Hozo A2UI catalog: A2UI's Basic Catalog
- * (18 standard components + 14 built-in functions) extended with 9 non-overlapping
+ * (18 standard components + 14 built-in functions) extended with 10 non-overlapping
  * semantic `@hozo/ui` components (#3321).
  *
  * Kept JSX-free so CLI tooling, agent prompt builders, and backend validators

@@ -35,6 +35,7 @@ const RIGID_PICTURES = new Set<unknown>(['icon', 'avatar', 'smallFeature'])
 /** Nothing in it says how wide it is, so in a row it takes the room that is left. */
 const ROOMY = new Set([
   'AudioPlayer',
+  'DateRangePicker',
   'NumberInput',
   'Progress',
   'Select',
