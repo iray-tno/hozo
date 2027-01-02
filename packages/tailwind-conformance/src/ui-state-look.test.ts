@@ -31,6 +31,7 @@ for (const file of readdirSync(path.join(ui, 'src')))
     cache.scanFile(file, readFileSync(path.join(ui, 'src', file), 'utf8'), 1)
 mkdirSync(path.dirname(sheet), { recursive: true })
 writeFileSync(sheet, cache.renderNativeModule(theme))
+const { hozoClasses } = await import(pathToFileURL(sheet).href)
 const hook = registerHooks({
   resolve: (specifier, context, next) =>
     specifier === '@hozo/engine/project'
@@ -169,7 +170,13 @@ test('a chip with a remove button looks chosen, disabled, or both, as a whole', 
     const row = look(root.findAll((node: Tree) => node.type === 'View')[0])
     const text = (words: string) =>
       look(root.find((node: Tree) => node.type === 'Text' && node.props.children === words)).color
-    return [row.backgroundColor, row.borderColor, text('A'), text('×')]
+    // The cross is two lines. Nothing compiled them here, so they have classes.
+    const lines = root
+      .findAll((node: Tree) => /rotate-45/.test(node.props.className))
+      .map((node: Tree) => StyleSheet.flatten(hozoClasses(node.props.className)).borderColor)
+    assert.equal(lines.length, 2)
+    assert.equal(lines[0], lines[1])
+    return [row.backgroundColor, row.borderColor, text('A'), lines[0]]
   }
   const named = (...names: string[]) => names.map((name) => color(`hozo-${name}`))
   const resting = named('surface', 'border', 'text-body', 'text-muted')
