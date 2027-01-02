@@ -25,9 +25,9 @@ An `IconButton` is a [`Button`](../button/) with an icon and no text.
   tall as a `Button` of that size.
 - **`shape`:** `square` (the default) has a `Button`'s corners; `round` is a
   circle.
-- **`icon`** is any element, such as an `Icon` from
-  [`@hozo/svg`](../../graphics-and-media/svg/). The button sets its size, unless
-  it has one of its own, and it takes the button's text colour.
+- **`icon`** takes what [`Button`'s](../button/#with-an-icon) does: an icon's
+  data, such as `Trash` from `lucide`, or an element. The button sets its size
+  and it has the button's text colour.
 
 Someone who can see the icon may still not know what it means. Wrap the button
 in a [`Tooltip`](../tooltip/) to show its name.

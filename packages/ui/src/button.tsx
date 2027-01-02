@@ -51,8 +51,7 @@
 
 import { cx } from '@hozo/core'
 import { Button as ButtonPrimitive, type ButtonProps } from '@hozo/primitives'
-import type { ReactNode } from 'react'
-import { ButtonIcon } from './button-icon.tsx'
+import { ButtonIcon, type HozoButtonIcon } from './button-icon.tsx'
 
 /** How loud the button is. Finite and closed, so a compiler can enumerate it. */
 export type HozoButtonTone = 'accent' | 'neutral' | 'quiet' | 'danger'
@@ -67,11 +66,11 @@ export interface HozoButtonProps extends ButtonProps {
   tone?: HozoButtonTone
   size?: HozoButtonSize
   /**
-   * An icon to stand beside the text, such as `<Icon icon={Save} />` from
-   * `@hozo/svg`. The button sets its size and spacing, and hides it from
-   * screen readers, which read the text.
+   * An icon to stand beside the text: `icon={Save}`, with `Save` from `lucide`
+   * or any data of that shape, or an element. The button sets its size and
+   * spacing, and hides it from screen readers, which read the text.
    */
-  icon?: ReactNode
+  icon?: HozoButtonIcon | false | null
   /** Before the text, after it, or above it. */
   iconPosition?: HozoButtonIconPosition
   /**
@@ -146,10 +145,9 @@ export function HozoButton({
   children,
   ...rest
 }: HozoButtonProps) {
-  const mark =
-    icon != null && icon !== false ? (
-      <ButtonIcon icon={icon} size={size} at={iconPosition} pill={shape === 'pill'} />
-    ) : null
+  const mark = icon ? (
+    <ButtonIcon icon={icon} size={size} at={iconPosition} pill={shape === 'pill'} />
+  ) : null
   const before = iconPosition === 'end' ? null : mark
   const after = iconPosition === 'end' ? mark : null
   if (tone === 'accent') {

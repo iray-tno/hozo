@@ -212,7 +212,8 @@ test('the Native dashboard keeps each numbered step and reuses the Web source', 
     '@hozo/core',
     '@hozo/ui',
     'react-native-safe-area-context',
+    'react-native-svg',
   ])
-  assert.deepEqual(steps[1].dependencies, ['@hozo/charts', 'react-native-svg'])
+  assert.deepEqual(steps[1].dependencies, ['@hozo/charts'])
   assert.match(steps[0].files[1].content, /withHozo\([\s\S]*css: 'theme\.css'/)
 })

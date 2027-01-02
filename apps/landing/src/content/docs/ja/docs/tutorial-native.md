@@ -13,8 +13,10 @@ description: "売上ダッシュボードのデータとグラフを React Nativ
 
 ```sh
 npm install --save-dev @hozo/metro @hozo/compiler
-npm install @hozo/core @hozo/ui react-native-safe-area-context
+npm install @hozo/core @hozo/ui react-native-safe-area-context react-native-svg
 ```
+
+React Native CLI で iOS 向けに開発している場合は、ネイティブの依存パッケージを追加した後に `npx pod-install` を実行し、アプリを再ビルドします。Android でも自動リンクで組み込むために再ビルドします。Expo では `npx expo install react-native-svg react-native-safe-area-context` を実行して、SDK に対応するバージョンをインストールしてください。
 
 Metro の設定を次の内容に置き換えます。設定ファイルが 2 つにならないよう、スターターの `metro.config.js` を `metro.config.cjs` に改名してください。
 
@@ -101,10 +103,8 @@ export function DashboardBody() {
 ## 2. グラフを再利用する
 
 ```sh
-npm install @hozo/charts react-native-svg
+npm install @hozo/charts
 ```
-
-React Native CLI で iOS 向けに開発している場合は、ネイティブの依存パッケージを追加した後に `npx pod-install` を実行し、アプリを再ビルドします。Android でも自動リンクで SVG レンダラーを組み込むために再ビルドします。Expo では `npx expo install react-native-svg react-native-safe-area-context` を実行して、SDK に対応するバージョンをインストールしてください。
 
 [Web 版のステップ 3](../tutorial/#3-グラフを追加する) から `src/RevenueChart.tsx` をそのままコピーします。`LineChart` はネイティブの SVG レンダラーで描画され、`SegmentedControl` は Web 版と同じ React の状態とデータを使います。
 
