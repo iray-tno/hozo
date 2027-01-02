@@ -1,0 +1,70 @@
+---
+title: "グラフ (@hozo/charts)"
+description: "Web と React Native で、キーボードやタッチで値を確認でき、要約と表を備えたグラフを作ります。"
+---
+
+import ChartExample from '../../../../../components/docs/ChartExample.astro'
+import { MonthlyRevenue } from '../../../../../examples/charts/MonthlyRevenue.tsx'
+import monthlyRevenueSource from '../../../../../examples/charts/MonthlyRevenue.tsx?raw'
+
+**データ**からグラフを作るには `@hozo/charts` を使います。尺度、軸、操作、支援技術での読み上げを扱います。独自のベクター図形には [SVG](../svg/)、描画シーンには [2D Canvas](../canvas/) が適しています。グラフは両環境とも SVG を使い、Skia は不要です。
+
+このセクションの機能はすべて `@hozo/charts` 0.7.0 に含まれています。
+
+## インストールとグラフの描画
+
+React Native Web を含む既存の React 19 Web アプリでは、`@hozo/charts` だけを追加します。ビルド設定はそのまま使えます。ブラウザーの SVG で描画するため Hozo コンパイラ、`@hozo/core`、Tailwind CSS は不要です。
+
+```sh
+pnpm add @hozo/charts
+```
+
+iOS や Android も対象にする場合、ネイティブビルドでリンクできるよう React Native アプリに `react-native-svg` 15.9.0 以降を直接指定します。React Native 0.89 の Android ビルドには 15.16.1 以降が必要です。Expo では `npx expo install react-native-svg` を実行します。
+
+ポインターやタッチでグラフを操作するか、Tab で移動して矢印キーを使ってください。各プレビューの下には描画に使ったソースがあります。
+
+<ChartExample source={monthlyRevenueSource} file="MonthlyRevenue.tsx">
+  <MonthlyRevenue client:visible />
+</ChartExample>
+
+`x.key` は各行のカテゴリを示し、各系列は値を持つフィールドを指定します。`height` は必須です。`width` を省略するとコンテナの幅を測ります。欠損値や `null` は空白になります。例では 2 月の店舗分の棒がなく、表には「No value」と表示されます。
+
+### React Native Web の画面に追加する
+
+上の例を画面のファイルと同じディレクトリに `MonthlyRevenue.tsx` として保存します。グラフは周囲の `View` の幅いっぱいに広がります。バンドラーで `react-native` を `react-native-web` に割り当てている場合は、引き続き `react-native` から `View` をインポートします。
+
+```tsx
+import { View } from 'react-native-web'
+import { MonthlyRevenue } from './MonthlyRevenue'
+
+export function RevenueScreen() {
+  return (
+    <View style={{ padding: 16 }}>
+      <MonthlyRevenue />
+    </View>
+  )
+}
+```
+
+## 目的に合うグラフを選ぶ（main）
+
+- **カテゴリの比較**には `BarChart` を使います。長いラベルには `horizontal`、合計と内訳を両方見せるには `stacked` が適しています。
+- **推移**には `LineChart` や `AreaChart` を使います。`x.type: 'time'` と時系列順の行で実際の時間間隔を表せます。折れ線と棒を重ねる場合は `ComposedChart` を使います。
+- **相関や密集箇所**を調べるには、2 本の数値軸なら `ScatterChart`、行と列に対応する値なら `HeatmapChart` を使います。
+- **構成比、段階、流れ**には、割合なら `PieChart` や `DonutChart`、階層なら `TreemapChart`、段階なら `FunnelChart`、流れなら `SankeyChart` を使います。放射状の配置には `RadarChart` と `RadialBarChart` があります。
+- **小さな領域での要約**には `Sparkline` を使います。画像の説明を 1 つ提供し、キー操作の移動先や表は追加しません。
+
+## 使用例
+
+- [比較と推移](./trends/)では棒の配置、折れ線、面、複合グラフ、スパークラインを扱います。
+- [散布図とヒートマップ](./distributions/)では数値の点と集計表のセルを扱います。
+- [構成比・段階・流れ](./composition/)では円、ドーナツ、ファネル、ツリーマップ、サンキー図、レーダー、放射状の棒グラフを扱います。
+- [テーマ・同期・範囲](./customize/)ではスタイルの共有、グラフの連動、行の表示範囲の選択を扱います。
+
+## アクセシビリティと大量のデータ
+
+`accessibilityLabel` にグラフの内容が分かる名前を指定します。Web では Tab でグラフ全体に移動し、矢印キーで値を確認します。Native では VoiceOver と TalkBack の値を調整する操作が使えます。ポインターやタッチでも値を選べます。SVG の図形を読み取れなくても要約と表からデータを確認できます。
+
+グラフと数値を一緒に見せるには `showTable` を指定します。省略時は表を視覚的に隠し、Native ではスクリーンリーダーの検出時に隠し表をマウントします。既定の上限 `TABLE_ROW_LIMIT` は 1,000 カテゴリ（ヒートマップでは 1,000 セル）です。上限を超えても要約と値の確認は残りますが、明示的に要求しない限り表は省略します。大量のデータには絞り込みや別ファイルのダウンロードを用意してください。
+
+全プロパティ、テーマ、同期、範囲選択は[パッケージのリファレンス](https://github.com/iray-tno/hozo/tree/main/packages/charts#readme)、検証した端末構成と結果は[規模別の計測](https://github.com/iray-tno/hozo/blob/main/docs/measurements/charts-scale.md)を参照してください。

@@ -1,0 +1,32 @@
+---
+title: "散布図とヒートマップ"
+description: "数値軸に観測値を配置し、行と列に対応するセルの値を色で示します。"
+---
+
+import ChartExample from '../../../../../../components/docs/ChartExample.astro'
+import { ElevationAndTemperature } from '../../../../../../examples/charts/ElevationAndTemperature.tsx'
+import elevationAndTemperatureSource from '../../../../../../examples/charts/ElevationAndTemperature.tsx?raw'
+import { VisitsByHour } from '../../../../../../examples/charts/VisitsByHour.tsx'
+import visitsByHourSource from '../../../../../../examples/charts/VisitsByHour.tsx?raw'
+
+インストール方法は[グラフの概要](../)を参照してください。
+
+## 散布図
+
+観測点の間隔に意味がある場合は x に数値を使います。各系列のキーで y の数値フィールドを指定し、`name` でツールチップと表の中の観測点を識別します。
+
+<ChartExample source={elevationAndTemperatureSource} file="ElevationAndTemperature.tsx">
+  <ElevationAndTemperature client:visible />
+</ChartExample>
+
+## ヒートマップ
+
+観測値が格子状に並ぶ場合に使います。色の尺度が値の大きさを表し、選択中のセルと表の両方で行・列と値を確認できます。
+
+セルごとに 1 レコードのデータなら、`pivotRows` で必要な表に変換できます。行と列は初出順を保ち、省略されたセルは空のままです。
+
+<ChartExample source={visitsByHourSource} file="VisitsByHour.tsx">
+  <VisitsByHour client:visible />
+</ChartExample>
+
+元のデータが既に 1 行 1 オブジェクトなら `columns` を直接渡します。各列の `key` にフィールド名、`label` に表示する見出しを指定します。
