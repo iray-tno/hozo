@@ -156,31 +156,61 @@ unlit checkerboard at 256×256, fully covered interior pixels):
 | `shared-edge` | 31,364 | 8 | 146 | 43.08 | 4.87 | 96.15 | 10.83 | 37.42 | 3.43 | 207/240 | 0 |
 | `near-plane-clipping` | 30,574 | 5 | 115 | 45.87 | 4.71 | 102.42 | 10.52 | 60.46 | 1.65 | 255/255 | - |
 
-Fixed-size Web Canvas 2D workload timings (3-trial medians including pixel
-readback) and Node 25 projection-only timings (5-trial medians):
+Fixed-size workload timings — Web Canvas 2D (3-trial medians including pixel
+readback, Windows Chrome 159), Node 25 projection-only (5-trial medians), and
+Native Android 16 Skia emulator (`canvas-android`, `android-three-textures.sh`,
+Hermes + `@shopify/react-native-skia` `MakeOffscreen` / `drawVertices` /
+`readPixels`, 3-trial medians):
 
-| Quads | Size | Projection | Emitted tris | Node projection ms | Web cached draw ms | Web animated proj+draw ms |
-| ---: | --- | --- | ---: | ---: | ---: | ---: |
-| 1 | 256×256 | affine | 3 | 0.18 | 1.40 | 1.90 |
-| 1 | 256×256 | bounded | 63 | 0.20 | 4.10 | 4.30 |
-| 25 | 256×256 | affine | 80 | 1.53 | 6.90 | 7.80 |
-| 25 | 256×256 | bounded | 1,136 | 0.88 | 63.80 | 59.30 |
-| 100 | 256×256 | affine | 297 | 1.59 | 25.40 | 25.50 |
-| 100 | 256×256 | bounded | 2,345 (cap) | 1.70 | 119.90 | 127.40 |
-| 1 | 512×512 | affine | 3 | 0.01 | 13.40 | 3.90 |
-| 1 | 512×512 | bounded | 75 | 0.02 | 6.30 | 6.50 |
-| 25 | 512×512 | affine | 80 | 0.23 | 25.40 | 25.50 |
-| 25 | 512×512 | bounded | 1,753 | 0.49 | 93.10 | 88.00 |
-| 100 | 512×512 | affine | 297 | 1.01 | 43.20 | 43.40 |
-| 100 | 512×512 | bounded | 2,345 (cap) | 1.56 | 126.10 | 131.40 |
+| Quads | Size | Projection | Emitted tris | Node proj ms | Web cached draw ms | Web animated proj+draw ms | Native Skia cached draw ms | Native Skia animated proj+draw ms |
+| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 256×256 | affine | 3 | 0.18 | 1.40 | 1.90 | 1.79 | 1.58 |
+| 1 | 256×256 | bounded | 63 | 0.20 | 4.10 | 4.30 | 1.65 | 1.86 |
+| 25 | 256×256 | affine | 80 | 1.53 | 6.90 | 7.80 | 3.67 | 5.94 |
+| 25 | 256×256 | bounded | 1,136 | 0.88 | 63.80 | 59.30 | 6.53 | 10.49 |
+| 100 | 256×256 | affine | 297 | 1.59 | 25.40 | 25.50 | 7.51 | 17.30 |
+| 100 | 256×256 | bounded | 2,345 (cap) | 1.70 | 119.90 | 127.40 | 13.85 | 26.53 |
+| 1 | 512×512 | affine | 3 | 0.01 | 13.40 | 3.90 | 2.95 | 2.74 |
+| 1 | 512×512 | bounded | 75 | 0.02 | 6.30 | 6.50 | 3.05 | 3.40 |
+| 25 | 512×512 | affine | 80 | 0.23 | 25.40 | 25.50 | 7.99 | 11.02 |
+| 25 | 512×512 | bounded | 1,753 | 0.49 | 93.10 | 88.00 | 12.83 | 17.21 |
+| 100 | 512×512 | affine | 297 | 1.01 | 43.20 | 43.40 | 16.08 | 25.20 |
+| 100 | 512×512 | bounded | 2,345 (cap) | 1.56 | 126.10 | 131.40 | 21.55 | 32.90 |
 
-Because Canvas 2D draw cost scales with emitted triangles (25 receding quads
-grow from 7–25 ms to 59–93 ms), `'affine'` remains the default and `'bounded'`
-is opt-in for scenes that want reduced perspective warp on oblique surfaces.
-Native Android Skia pixel and frame-cost measurements for the same five fixtures
-and fixed-size workloads are collected by
-`examples/native-demo/scripts/android-three-textures.sh` inside the `native`
-workflow (`canvas-android` job).
+Native Android 16 Skia pixel and landmark comparison (`canvas-android`,
+`examples/native-demo/scripts/android-three-textures.sh`, 8×8 unlit checkerboard
+at 256×256 vs exact analytical ray-plane perspective reference):
+
+| Fixture | Samples | Affine tris | Bounded tris | Affine mismatch % | Bounded mismatch % | Affine mean err | Bounded mean err | Affine landmark px | Bounded landmark px | Min alpha (aff/bnd) | Shared-edge T-junctions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `front-facing-control` | 30,976 | 2 | 2 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 255/255 | - |
+| `oblique-quad` | 38,352 | 5 | 94 | 35.45 | 2.15 | 79.16 | 4.80 | 46.66 | 1.13 | 255/255 | - |
+| `receding-checkerboard` | 28,450 | 5 | 98 | 38.22 | 3.67 | 85.35 | 8.20 | 66.66 | 2.79 | 255/255 | - |
+| `shared-edge` | 31,366 | 8 | 146 | 43.04 | 4.88 | 96.13 | 10.90 | 37.42 | 3.43 | 255/255 | 0 |
+| `near-plane-clipping` | 30,570 | 5 | 115 | 45.86 | 4.74 | 102.42 | 10.58 | 60.46 | 1.65 | 255/255 | - |
+
+Two platform-specific characteristics came out of comparing Web Canvas 2D and
+Native Skia side by side:
+
+- **Cost scales sharply on Web Canvas 2D, modestly on Native Skia.** On Web
+  Canvas 2D (one clip+drawImage per sub-triangle), 25 receding quads grow from
+  7–25 ms to 59–93 ms on Windows Chrome (28–60 ms on Linux CI Chrome). On Native
+  Skia (`drawVertices` submits each clipped triangle's sub-mesh in one call),
+  the same 25 quads take 6.53–17.21 ms and 100 quads stay capped at 2,345
+  triangles / 21.55–32.90 ms even on an emulator.
+- **Hairline clip seams depend on the host rasterizer.** Native Skia
+  `drawVertices` maintains `255/255` minimum interior alpha across every fixture
+  (no internal seams). On Linux headless Chrome 159 (CI `conformance`), software
+  Canvas 2D `context.clip()` anti-aliases internal triangle edges down to alpha
+  `162`–`191` (even `191` along the two-triangle `front-facing-control` diagonal),
+  raising strict `alpha >= 240` pixel mismatch rates to `13.47%`–`17.93%` on
+  subdivided meshes even though mean RGB error drops identically (`79.18`–`102.46`
+  to `4.81`–`10.84`) and landmark error drops identically (`37.42`–`66.66 px` to
+  `1.13`–`3.43 px`).
+
+Because of those Web Canvas 2D draw and clip-seam tradeoffs, `'affine'` remains
+the default and `'bounded'` is opt-in for scenes that want reduced perspective
+warp on oblique surfaces.
 
 ## Priority 3: reuse refinement for fog and normal shading
 
