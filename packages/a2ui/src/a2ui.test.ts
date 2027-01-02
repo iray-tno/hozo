@@ -34,6 +34,7 @@ import {
 const probeCatalog = defineA2uiCatalog({
   id: hozoUiSchemaCatalog.id,
   description: hozoUiSchemaCatalog.description,
+  functions: hozoUiSchemaCatalog.functions,
   components: Array.from(hozoUiSchemaCatalog.components.values()).map((entry) =>
     defineA2uiComponent({
       name: entry.name,
@@ -56,7 +57,10 @@ const probeCatalog = defineA2uiCatalog({
             validationErrors,
             onPress: props.action ? () => dispatch(props.action as A2uiAction) : undefined,
           },
-          renderChildren(props.children as ChildList | undefined),
+          renderChildren(
+            (props.children as ChildList | undefined) ??
+              (typeof props.child === 'string' ? [props.child] : undefined),
+          ),
         ),
     }),
   ),
@@ -65,7 +69,7 @@ const probeCatalog = defineA2uiCatalog({
 test('@hozo/a2ui runtime and schema entry points require no DOM globals', () => {
   assert.equal(typeof globalThis.HTMLElement, 'undefined')
   assert.equal(typeof globalThis.document, 'undefined')
-  assert.equal(HOZO_A2UI_CATALOG_ID, 'urn:hozo:a2ui:ui:v1')
+  assert.equal(HOZO_A2UI_CATALOG_ID, 'urn:hozo:a2ui:ui:v2')
 })
 
 test('createA2uiStore reconciles v1.0 inline and v0.9.1 progressive surfaces identically', () => {
@@ -79,13 +83,21 @@ test('createA2uiStore reconciles v1.0 inline and v0.9.1 progressive surfaces ide
         surfaceId: 's1',
         catalogId: HOZO_A2UI_CATALOG_ID,
         components: [
-          { id: 'root', component: 'Stack', children: ['title', 'btn'] },
+          { id: 'root', component: 'Column', children: ['title', 'btn'] },
           { id: 'title', component: 'Text', text: { '@path': '/title' } },
+          { id: 'btn_label', component: 'Text', text: 'Approve' },
           {
             id: 'btn',
             component: 'Button',
-            label: 'Approve',
-            disabled: { '@path': '/blocked' },
+            child: 'btn_label',
+            variant: 'primary',
+            action: { event: { name: 'approve' } },
+            '@checks': [
+              {
+                condition: { '@call': 'not', args: { value: { '@path': '/blocked' } } },
+                message: 'Blocked',
+              },
+            ],
             '@accessibility': { label: { '@path': '/a11y' } },
           },
         ],
@@ -106,13 +118,21 @@ test('createA2uiStore reconciles v1.0 inline and v0.9.1 progressive surfaces ide
         updateComponents: {
           surfaceId: 's1',
           components: [
-            { id: 'root', component: 'Stack', children: ['title', 'btn'] },
+            { id: 'root', component: 'Column', children: ['title', 'btn'] },
             { id: 'title', component: 'Text', text: { path: '/title' } },
+            { id: 'btn_label', component: 'Text', text: 'Approve' },
             {
               id: 'btn',
               component: 'Button',
-              label: 'Approve',
-              disabled: { path: '/blocked' },
+              child: 'btn_label',
+              variant: 'primary',
+              action: { event: { name: 'approve' } },
+              checks: [
+                {
+                  condition: { call: 'not', args: { value: { path: '/blocked' } } },
+                  message: 'Blocked',
+                },
+              ],
               accessibility: { label: { path: '/a11y' } },
             },
           ],
@@ -161,16 +181,19 @@ test('A2uiSurface updates reactively, dispatches actions, and rejects raw classN
         surfaceId: 'gate',
         catalogId: HOZO_A2UI_CATALOG_ID,
         components: [
-          { id: 'root', component: 'Stack', children: ['msg', 'go'] },
+          { id: 'root', component: 'Column', children: ['msg', 'go'] },
           { id: 'msg', component: 'Text', text: { '@path': '/note' } },
+          { id: 'go_label', component: 'Text', text: 'Ship' },
           {
             id: 'go',
             component: 'Button',
-            label: 'Ship',
-            disabled: {
-              '@call': 'not',
-              args: { value: { '@call': 'required', args: { value: { '@path': '/note' } } } },
-            },
+            child: 'go_label',
+            '@checks': [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/note' } } },
+                message: 'Enter a note first.',
+              },
+            ],
             action: {
               event: { name: 'ship', context: { note: { '@path': '/note' } } },
             },
@@ -191,12 +214,12 @@ test('A2uiSurface updates reactively, dispatches actions, and rejects raw classN
   })
 
   const button = () => tree!.root.findByType('ProbeButton' as never)
-  assert.equal(button().props.disabled, true)
+  assert.deepEqual(button().props.validationErrors, ['Enter a note first.'])
 
   await act(() => {
     store.writeValue('gate', { '@path': '/note' }, '/', 'LGTM')
   })
-  assert.equal(button().props.disabled, false)
+  assert.deepEqual(button().props.validationErrors, [])
 
   await act(() => {
     button().props.onPress()
@@ -218,7 +241,15 @@ test('A2uiSurface updates reactively, dispatches actions, and rejects raw classN
     version: '1.0',
     updateComponents: {
       surfaceId: 'gate',
-      components: [{ id: 'bad', component: 'Button', label: 'X', className: 'bg-red-500' }],
+      components: [
+        {
+          id: 'bad',
+          component: 'Button',
+          child: 'go_label',
+          action: { event: { name: 'bad' } },
+          className: 'bg-red-500',
+        },
+      ],
     },
   })
   assert.equal(bad[0]?.error.code, 'VALIDATION_FAILED')
@@ -244,27 +275,31 @@ test('exportCatalogJsonSchema outputs JSON Schema 2020-12 with strict semantic s
   assert.deepEqual(Object.keys(doc.components).sort(), [
     'Accordion',
     'Alert',
+    'AudioPlayer',
     'Badge',
     'Button',
     'Card',
     'CheckBox',
+    'ChoicePicker',
+    'Column',
     'DateTimeInput',
+    'Divider',
+    'Icon',
+    'Image',
+    'List',
     'Modal',
-    'MultiSelect',
     'NumberInput',
     'Progress',
-    'RadioGroup',
+    'Row',
     'Select',
-    'Separator',
     'Slider',
     'Spinner',
-    'Stack',
     'Switch',
     'Table',
     'Tabs',
     'Text',
-    'TextArea',
     'TextField',
+    'Video',
   ])
   for (const [name, schema] of Object.entries(doc.components)) {
     assert.equal(schema.additionalProperties, false, name)
@@ -276,8 +311,8 @@ test('exportCatalogJsonSchema outputs JSON Schema 2020-12 with strict semantic s
   // with zero illegal Draft 2020-12 fragment `$id`s and all `$ref` targets valid.
   const serialized = JSON.stringify(doc)
   assert.ok(
-    serialized.length < 30_000,
-    `expected compact catalog JSON Schema (< 30 KB), got ${serialized.length} chars`,
+    serialized.length < 40_000,
+    `expected compact catalog JSON Schema (< 40 KB), got ${serialized.length} chars`,
   )
   const defs = (doc as unknown as { $defs: Record<string, unknown> }).$defs
   for (const expectedDef of [
@@ -397,7 +432,7 @@ test('validation functions, formatString, client-side checks, and sendDataModel 
         components: [
           {
             id: 'root',
-            component: 'Stack',
+            component: 'Column',
             children: ['headline', 'email', 'retries', 'code', 'confirm', 'submit'],
           },
           {
@@ -406,8 +441,8 @@ test('validation functions, formatString, client-side checks, and sendDataModel 
             text: {
               '@call': 'formatString',
               args: {
-                template: 'Deploy {service} ({constructor})',
-                values: { service: { '@path': '/service' } },
+                // biome-ignore lint/suspicious/noTemplateCurlyInString: A2UI formatString interpolation
+                value: 'Deploy ${/service}',
               },
             },
           },
@@ -466,10 +501,11 @@ test('validation functions, formatString, client-side checks, and sendDataModel 
             label: 'Dry run',
             value: { '@path': '/form/dryRun' },
           },
+          { id: 'submit_label', component: 'Text', text: 'Apply' },
           {
             id: 'submit',
             component: 'Button',
-            label: 'Apply',
+            child: 'submit_label',
             action: { event: { name: 'apply', context: { email: { '@path': '/form/email' } } } },
           },
         ],
@@ -490,10 +526,12 @@ test('validation functions, formatString, client-side checks, and sendDataModel 
     await act(() => tree?.unmount())
   })
 
-  // formatString interpolates own keys and never leaks Object.prototype properties.
+  // Basic's formatString interpolates `${/path}` expressions safely.
   assert.equal(
-    tree!.root.findByType('ProbeText' as never).props.text,
-    'Deploy billing ({constructor})',
+    tree!.root
+      .findAllByType('ProbeText' as never)
+      .find((node) => node.props.componentId === 'headline')!.props.text,
+    'Deploy billing',
   )
   assert.deepEqual(store.validateSurface('validation'), {
     email: ['Enter a valid email address.'],
@@ -547,11 +585,16 @@ test('Tabs child IDs participate in allowedChildren validation and JSON Schema l
   assert.deepEqual(Object.keys(doc.functions).sort(), [
     'and',
     'email',
+    'formatCurrency',
+    'formatDate',
+    'formatNumber',
     'formatString',
     'length',
     'not',
     'numeric',
+    'openUrl',
     'or',
+    'pluralize',
     'regex',
     'required',
   ])
@@ -584,7 +627,7 @@ test('Tabs child IDs participate in allowedChildren validation and JSON Schema l
       surfaceId: 'tab-check',
       catalogId: tabCatalog.id,
       components: [
-        { id: 'root', component: 'Tabs', tabs: [{ label: 'One', child: 'bad' }] },
+        { id: 'root', component: 'Tabs', tabs: [{ title: 'One', child: 'bad' }] },
         { id: 'bad', component: 'Forbidden' },
       ],
     },
@@ -643,10 +686,10 @@ test('validateSurface walks reachable template scopes, ignores orphans, and hand
         surfaceId: 'scoped',
         catalogId: compositeCatalog.id,
         components: [
-          { id: 'root', component: 'Stack', children: ['rows', 'modal', 'acc'] },
+          { id: 'root', component: 'Column', children: ['rows', 'modal', 'acc'] },
           {
             id: 'rows',
-            component: 'Stack',
+            component: 'Column',
             children: { componentId: 'row_email', path: '/rows' },
           },
           {
@@ -806,7 +849,7 @@ test('extendA2uiCatalog and extendA2uiSchemaCatalog layer custom components safe
   )
 })
 
-test('TextArea, Select, MultiSelect, and Slider schemas enforce strict props and support checks', () => {
+test('TextField(longText), Select, ChoicePicker, and Slider schemas enforce strict props and support checks', () => {
   const store = createA2uiStore({ catalogs: [probeCatalog] })
   assert.deepEqual(
     store.processMessage({
@@ -815,16 +858,14 @@ test('TextArea, Select, MultiSelect, and Slider schemas enforce strict props and
         surfaceId: 'rich-forms',
         catalogId: HOZO_A2UI_CATALOG_ID,
         components: [
-          { id: 'root', component: 'Stack', children: ['notes', 'env', 'channels', 'canary'] },
+          { id: 'root', component: 'Column', children: ['notes', 'env', 'channels', 'canary'] },
           {
             id: 'notes',
-            component: 'TextArea',
+            component: 'TextField',
+            variant: 'longText',
             label: 'Incident summary',
             value: { '@path': '/notes' },
-            minRows: 3,
-            maxRows: 8,
-            maxLength: 500,
-            checks: [
+            '@checks': [
               {
                 condition: { '@call': 'length', args: { value: { '@path': '/notes' }, min: 5 } },
                 message: 'Provide at least 5 characters.',
@@ -841,7 +882,7 @@ test('TextArea, Select, MultiSelect, and Slider schemas enforce strict props and
               { label: 'Staging', value: 'staging' },
               { label: 'Production', value: 'production' },
             ],
-            checks: [
+            '@checks': [
               {
                 condition: { '@call': 'required', args: { value: { '@path': '/env' } } },
                 message: 'Select an environment.',
@@ -850,14 +891,15 @@ test('TextArea, Select, MultiSelect, and Slider schemas enforce strict props and
           },
           {
             id: 'channels',
-            component: 'MultiSelect',
+            component: 'ChoicePicker',
+            variant: 'multipleSelection',
             label: 'Alert channels',
             value: { '@path': '/channels' },
             options: [
               { label: 'Slack', value: 'slack' },
               { label: 'PagerDuty', value: 'pagerduty' },
             ],
-            checks: [
+            '@checks': [
               {
                 condition: { '@call': 'length', args: { value: { '@path': '/channels' }, min: 1 } },
                 message: 'Pick at least one channel.',
@@ -871,9 +913,8 @@ test('TextArea, Select, MultiSelect, and Slider schemas enforce strict props and
             value: { '@path': '/canary' },
             min: 0,
             max: 100,
-            step: 5,
-            orientation: 'horizontal',
-            checks: [
+            steps: 20,
+            '@checks': [
               {
                 condition: {
                   '@call': 'numeric',
@@ -903,7 +944,7 @@ test('TextArea, Select, MultiSelect, and Slider schemas enforce strict props and
   store.writeValue('rich-forms', { '@path': '/canary' }, '/', 25)
   assert.deepEqual(store.validateSurface('rich-forms'), {})
 
-  // Strict schemas reject non-positive Slider step and raw className on new controls.
+  // Strict schemas reject non-positive Slider steps and raw className on controls.
   const badStep = store.processMessage({
     version: '1.0',
     updateComponents: {
@@ -913,8 +954,9 @@ test('TextArea, Select, MultiSelect, and Slider schemas enforce strict props and
           id: 'bad_slider',
           component: 'Slider',
           label: 'X',
+          max: 100,
           value: { '@path': '/canary' },
-          step: 0,
+          steps: 0,
         },
       ],
     },
@@ -958,16 +1000,16 @@ test('DateTimeInput, Accordion, and Modal schemas validate props, graph children
         surfaceId: 'stage3',
         catalogId: HOZO_A2UI_CATALOG_ID,
         components: [
-          { id: 'root', component: 'Stack', children: ['date_in', 'acc', 'modal'] },
+          { id: 'root', component: 'Column', children: ['date_in', 'acc', 'modal'] },
           {
             id: 'date_in',
             component: 'DateTimeInput',
             label: 'Release date',
-            mode: 'date',
+            enableDate: true,
             value: { '@path': '/date' },
             min: '2026-12-01',
             max: '2026-12-31',
-            checks: [
+            '@checks': [
               {
                 condition: { '@call': 'required', args: { value: { '@path': '/date' } } },
                 message: 'Pick a release date.',
@@ -985,32 +1027,37 @@ test('DateTimeInput, Accordion, and Modal schemas validate props, graph children
             id: 'acc_input',
             component: 'DateTimeInput',
             label: 'Window time',
-            mode: 'time',
+            enableTime: true,
             value: { '@path': '/time' },
-            checks: [
+            '@checks': [
               {
                 condition: { '@call': 'required', args: { value: { '@path': '/time' } } },
                 message: 'Pick a time.',
               },
             ],
           },
+          { id: 'modal_trigger_text', component: 'Text', text: 'Open schedule modal' },
+          {
+            id: 'modal_trigger',
+            component: 'Button',
+            child: 'modal_trigger_text',
+            variant: 'primary',
+            action: { event: { name: 'open_schedule' } },
+          },
           {
             id: 'modal',
             component: 'Modal',
-            title: 'Confirm schedule',
-            triggerLabel: 'Open schedule modal',
-            triggerTone: 'accent',
-            closeLabel: 'Dismiss',
-            open: { '@path': '/modalOpen' },
+            trigger: 'modal_trigger',
             content: 'modal_dt',
           },
           {
             id: 'modal_dt',
             component: 'DateTimeInput',
             label: 'Cutover timestamp',
-            mode: 'datetime',
+            enableDate: true,
+            enableTime: true,
             value: { '@path': '/cutover' },
-            checks: [
+            '@checks': [
               {
                 condition: { '@call': 'required', args: { value: { '@path': '/cutover' } } },
                 message: 'Set a cutover timestamp.',
@@ -1018,7 +1065,7 @@ test('DateTimeInput, Accordion, and Modal schemas validate props, graph children
             ],
           },
         ],
-        dataModel: { date: '', time: '', cutover: '', modalOpen: false },
+        dataModel: { date: '', time: '', cutover: '' },
       },
     }),
     [],
@@ -1053,33 +1100,46 @@ test('DateTimeInput, Accordion, and Modal schemas validate props, graph children
   assert.equal(badMode[0]?.error.code, 'VALIDATION_FAILED')
 })
 
-test('Stack schema accepts boolean wrap and rejects invalid wrap values', () => {
+test('unified catalog mixes Basic components (Icon, Image, Row) with Hozo extensions on one surface and rejects removed v1 names', () => {
   const store = createA2uiStore({ catalogs: [probeCatalog] })
   assert.deepEqual(
     store.processMessage({
       version: '1.0',
       createSurface: {
-        surfaceId: 'stack-wrap',
+        surfaceId: 'mixed-unified',
         catalogId: HOZO_A2UI_CATALOG_ID,
         components: [
-          { id: 'root', component: 'Stack', direction: 'row', wrap: false, children: ['t'] },
-          { id: 't', component: 'Text', text: 'Inline' },
+          { id: 'root', component: 'Row', align: 'center', children: ['icon', 'badge', 'alert'] },
+          { id: 'icon', component: 'Icon', name: 'check' },
+          { id: 'badge', component: 'Badge', text: 'Live', tone: 'accent' },
+          { id: 'alert', component: 'Alert', text: 'All systems nominal', weight: 1 },
         ],
       },
     }),
     [],
   )
 
-  const badWrap = store.processMessage({
+  // Legacy v1 catalogId is rejected as unknown, and removed duplicate component names fail validation.
+  const oldCatalog = store.processMessage({
     version: '1.0',
-    updateComponents: {
-      surfaceId: 'stack-wrap',
-      components: [
-        { id: 'root', component: 'Stack', direction: 'row', wrap: 'wrap', children: ['t'] },
-      ],
+    createSurface: {
+      surfaceId: 'legacy-v1',
+      catalogId: 'urn:hozo:a2ui:ui:v1',
+      components: [{ id: 'root', component: 'Text', text: 'old' }],
     },
   })
-  assert.equal(badWrap[0]?.error.code, 'VALIDATION_FAILED')
+  assert.equal(oldCatalog[0]?.error.code, 'UNKNOWN_CATALOG')
+
+  for (const removed of ['Stack', 'Separator', 'TextArea', 'MultiSelect', 'RadioGroup']) {
+    const errors = store.processMessage({
+      version: '1.0',
+      updateComponents: {
+        surfaceId: 'mixed-unified',
+        components: [{ id: `bad_${removed}`, component: removed }],
+      },
+    })
+    assert.equal(errors[0]?.error.code, 'UNKNOWN_COMPONENT', removed)
+  }
 })
 
 test('Progress, Spinner, NumberInput, and Table schemas enforce strict bounds and checks', () => {
@@ -1093,7 +1153,7 @@ test('Progress, Spinner, NumberInput, and Table schemas enforce strict bounds an
         components: [
           {
             id: 'root',
-            component: 'Stack',
+            component: 'Column',
             children: ['progress', 'busy', 'spinner', 'replicas', 'table', 'inline_table'],
           },
           {

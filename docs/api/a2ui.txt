@@ -386,7 +386,19 @@
     id
 
 @hozo/a2ui/catalog
+  A2uiBasicCatalogOptions
+    icons?
+    labels?
+    locale?
+    media?
+    openUrl?
   HOZO_A2UI_CATALOG_ID
+  createHozoUiCatalog
+    icons?
+    labels?
+    locale?
+    media?
+    openUrl?
   hozoUiCatalog
     components
     description?
@@ -395,6 +407,12 @@
 
 @hozo/a2ui/charts
   HOZO_A2UI_CHARTS_CATALOG_ID
+  createHozoChartsCatalog
+    icons?
+    labels?
+    locale?
+    media?
+    openUrl?
   hozoChartsCatalog
     components
     description?
@@ -440,15 +458,12 @@
   AgentToRendererMessageSchema
   AlertSchema
   BadgeSchema
-  ButtonSchema
-  CardSchema
   CatalogComponentSchemaEntry
     allowedChildren?
     allowedParents?
     description?
     name
     schema
-  CheckBoxSchema
   CheckRule
     condition
     message?
@@ -464,7 +479,6 @@
     @path?
     path?
   DataBindingSchema
-  DateTimeInputSchema
   DeleteSurfaceMessageSchema
   DynamicBoolean
     @call?
@@ -489,12 +503,10 @@
   DynamicStringSchema
   DynamicValueSchema
   HOZO_A2UI_CATALOG_ID
-  ModalSchema
-  MultiSelectSchema
+  HOZO_EXTENSION_SCHEMA_ENTRIES
   NumberInputSchema
   ProgressSchema
   ProtocolVersion
-  RadioGroupSchema
   RawComponent
     @accessibility?
     @catalogId?
@@ -506,20 +518,12 @@
   SUPPORTED_PROTOCOL_VERSIONS
   SelectOptionSchema
   SelectSchema
-  SeparatorSchema
-  SliderSchema
   SpinnerSchema
-  StackSchema
   SwitchSchema
-  TabItemSchema
   TableColumnSchema
   TableRowSchema
   TableSchema
-  TabsSchema
   TemplateChildListSchema
-  TextAreaSchema
-  TextFieldSchema
-  TextSchema
   UpdateComponentsMessageSchema
   UpdateDataModelMessageSchema
   exportCatalogJsonSchema
@@ -534,5 +538,6 @@
     id
   hozoUiSchemaCatalog
     components
-    description
+    description?
+    functions?
     id

@@ -35,21 +35,32 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const probeCatalog = defineA2uiCatalog({
   id: hozoUiSchemaCatalog.id,
   description: hozoUiSchemaCatalog.description,
+  functions: hozoUiSchemaCatalog.functions,
   components: Array.from(hozoUiSchemaCatalog.components.values()).map((entry) =>
     defineA2uiComponent({
       name: entry.name,
       description: entry.description,
       schema: entry.schema,
-      presenter: ({ props, accessibility, componentId, renderChildren, dispatch }) =>
+      presenter: ({
+        props,
+        accessibility,
+        validationErrors,
+        componentId,
+        renderChildren,
+        dispatch,
+      }) =>
         React.createElement(
           `Probe${entry.name}`,
           {
             componentId,
             ...props,
             accessibility,
+            validationErrors,
             onPress: props.action ? () => dispatch(props.action) : undefined,
           },
-          renderChildren(props.children),
+          renderChildren(
+            props.children ?? (typeof props.child === 'string' ? [props.child] : undefined),
+          ),
         ),
     }),
   ),
@@ -87,8 +98,8 @@ test('A2UI v1.0 inline createSurface and v0.9.1 progressive sequence resolve ide
     const p1 = storeV1.resolveProps(s1, r1, '/')
     const p091 = storeV091.resolveProps(s091, r091, '/')
     assert.equal(p1.text, p091.text, `${id}.text`)
-    assert.equal(p1.label, p091.label, `${id}.label`)
-    assert.equal(p1.disabled, p091.disabled, `${id}.disabled`)
+    assert.equal(p1.child, p091.child, `${id}.child`)
+    assert.equal(p1.variant, p091.variant, `${id}.variant`)
     assert.deepEqual(
       storeV1.resolveAccessibility(s1, r1.accessibility, '/'),
       storeV091.resolveAccessibility(s091, r091.accessibility, '/'),
@@ -140,8 +151,10 @@ test('A2uiSurface renders reactively through updateDataModel, null deletion, and
     'Waiting for the final browser check before promotion.',
     'lint: passed',
     'rust-tests: 1224 passed',
+    'Approve release',
+    'Rollback',
   ])
-  assert.equal(approve().props.disabled, true)
+  assert.deepEqual(approve().props.validationErrors, ['Checks still running.'])
   assert.equal(approve().props.accessibility.label, 'Approve release 0.5.2 for production')
 
   // Live update unblocks the button, updates the alert, and appends the third check item.
@@ -149,7 +162,7 @@ test('A2uiSurface renders reactively through updateDataModel, null deletion, and
     assert.deepEqual(store.processMessages(deploymentUnblockUpdates), [])
   })
 
-  assert.equal(approve().props.disabled, false)
+  assert.deepEqual(approve().props.validationErrors, [])
   assert.equal(
     tree.root.findByType('ProbeAlert').props.text,
     'All checks passed. Release 0.5.2 can be approved.',
@@ -160,6 +173,8 @@ test('A2uiSurface renders reactively through updateDataModel, null deletion, and
     'lint: passed',
     'rust-tests: 1224 passed',
     'browser-audit: passed',
+    'Approve release',
+    'Rollback',
   ])
 
   // Press dispatches a spec-compliant A2UI v1.0 action with resolved context,
@@ -290,31 +305,36 @@ test('a component names its catalog with or without the @, but not both', () => 
 test('a button waits for conditions computed from what the user entered', () => {
   const store = createA2uiStore({ catalogs: [probeCatalog] })
   const call = (name, args) => ({ '@call': name, args })
-  const deleteButton = (disabled) => ({
-    id: 'delete',
-    component: 'Button',
-    label: 'Delete',
-    disabled,
-  })
-  const send = (disabled) =>
+  const deleteButton = (condition) => [
+    { id: 'delete_label', component: 'Text', text: 'Delete' },
+    {
+      id: 'delete',
+      component: 'Button',
+      child: 'delete_label',
+      action: { event: { name: 'delete' } },
+      '@checks': [{ condition, message: 'Confirm first.' }],
+    },
+  ]
+  const send = (condition) =>
     store.processMessage({
       version: '1.0',
-      updateComponents: { surfaceId: SURFACE_ID, components: [deleteButton(disabled)] },
+      updateComponents: { surfaceId: SURFACE_ID, components: deleteButton(condition) },
     })
   store.processMessages(deploymentStatusV1Messages)
   const ready = call('and', {
     values: [{ '@path': '/understood' }, call('required', { value: { '@path': '/reason' } })],
   })
-  assert.deepEqual(send(call('not', { value: ready })), [])
-  const disabled = () => {
+  assert.deepEqual(send(ready), [])
+  const blocked = () => {
     const surface = store.getSurface(SURFACE_ID)
-    return store.resolveProps(surface, surface.components.get('delete'), '/').disabled
+    const checks = surface.components.get('delete').props['@checks']
+    return store.evaluateChecks(surface, checks, '/').length > 0
   }
-  assert.equal(disabled(), true)
+  assert.equal(blocked(), true)
   store.writeValue(SURFACE_ID, { '@path': '/understood' }, '/', true)
-  assert.equal(disabled(), true)
+  assert.equal(blocked(), true)
   store.writeValue(SURFACE_ID, { '@path': '/reason' }, '/', 'Unused')
-  assert.equal(disabled(), false)
+  assert.equal(blocked(), false)
 
   for (const wrong of [
     call('eval', { value: true }),
@@ -390,27 +410,31 @@ test('exportCatalogJsonSchema emits JSON Schema 2020-12 with bounded semantic en
   assert.deepEqual(Object.keys(doc.components).sort(), [
     'Accordion',
     'Alert',
+    'AudioPlayer',
     'Badge',
     'Button',
     'Card',
     'CheckBox',
+    'ChoicePicker',
+    'Column',
     'DateTimeInput',
+    'Divider',
+    'Icon',
+    'Image',
+    'List',
     'Modal',
-    'MultiSelect',
     'NumberInput',
     'Progress',
-    'RadioGroup',
+    'Row',
     'Select',
-    'Separator',
     'Slider',
     'Spinner',
-    'Stack',
     'Switch',
     'Table',
     'Tabs',
     'Text',
-    'TextArea',
     'TextField',
+    'Video',
   ])
 
   for (const [name, schema] of Object.entries(doc.components)) {
@@ -418,13 +442,12 @@ test('exportCatalogJsonSchema emits JSON Schema 2020-12 with bounded semantic en
     assert.equal(schema.properties.className, undefined, `${name} must not expose raw className`)
     assert.equal(schema.properties.style, undefined, `${name} must not expose raw style`)
   }
-  assert.deepEqual(doc.components.Button.properties.tone.enum, [
-    'accent',
-    'danger',
-    'neutral',
-    'quiet',
+  assert.deepEqual(doc.components.Button.properties.variant.enum, [
+    'default',
+    'primary',
+    'borderless',
   ])
-  assert.deepEqual(doc.components.Stack.properties.gap.enum, ['loose', 'none', 'normal', 'tight'])
+  assert.deepEqual(doc.components.Alert.properties.tone.enum, ['accent', 'danger', 'neutral'])
 })
 
 test("templates/a2ui's agent sends messages the catalog accepts", async () => {
