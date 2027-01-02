@@ -31,7 +31,7 @@ for (const file of readdirSync(path.join(ui, 'src')))
     cache.scanFile(file, readFileSync(path.join(ui, 'src', file), 'utf8'), 1)
 mkdirSync(path.dirname(sheet), { recursive: true })
 writeFileSync(sheet, cache.renderNativeModule(theme))
-const { hozoClasses } = await import(pathToFileURL(sheet).href)
+await import(pathToFileURL(sheet).href)
 const hook = registerHooks({
   resolve: (specifier, context, next) =>
     specifier === '@hozo/engine/project'
@@ -163,6 +163,43 @@ test('what is chosen and disabled is grey, and has a fill where a choice has one
   )
 })
 
+/** The colours of the icons drawn, which React Native does not hand down. */
+const marks = (root: Tree) =>
+  root.findAll((node: Tree) => node.type === 'Svg').map((node: Tree) => node.props.color)
+
+test('the marks of a component have the colour of the text beside them', () => {
+  const ui = (file: string, name: string) => require(`../../ui/src/${file}.tsx`)[name]
+  const named = (...names: string[]) => names.map((name) => color(`hozo-${name}`))
+  const Alert = ui('status', 'Alert')
+  assert.deepEqual(
+    marks(draw(h(Alert, { tone: 'danger', onDismiss() {} }, 'A'))),
+    named('danger-text'),
+  )
+  assert.deepEqual(
+    marks(draw(h(ui('pagination', 'Pagination'), { pageCount: 3, defaultPage: 1 }))),
+    named('text-subtle', 'text-body'),
+  )
+  assert.deepEqual(
+    marks(draw(h(ui('carousel', 'Carousel'), {}, 'A', 'B'))),
+    named('text-subtle', 'text'),
+  )
+  const month = { year: 2026, month: 9 }
+  assert.deepEqual(
+    marks(draw(h(ui('calendar', 'Calendar'), { month, min: { ...month, day: 1 } }))),
+    named('text-subtle', 'text-muted'),
+  )
+  assert.deepEqual(
+    marks(draw(h(ui('time-picker', 'TimePicker'), { hour12: false }))),
+    named('text-muted', 'text-muted', 'text-muted', 'text-muted'),
+  )
+  const DatePicker = ui('date-picker', 'DatePicker')
+  // The first is the button's. This Modal draws its calendar while closed too.
+  const button = (props: object) => marks(draw(h(DatePicker, props)))[0]
+  assert.equal(button({}), color('hozo-text-body'))
+  assert.equal(button({ disabled: true }), color('hozo-text-subtle'))
+  assert.equal(marks(draw(h(DatePicker, { icon: false }))).length, 2, 'the calendar has its two')
+})
+
 test('a chip with a remove button looks chosen, disabled, or both, as a whole', () => {
   const { Chip } = require('../../ui/src/chip.tsx')
   const colors = (props: object) => {
@@ -170,13 +207,7 @@ test('a chip with a remove button looks chosen, disabled, or both, as a whole', 
     const row = look(root.findAll((node: Tree) => node.type === 'View')[0])
     const text = (words: string) =>
       look(root.find((node: Tree) => node.type === 'Text' && node.props.children === words)).color
-    // The cross is two lines. Nothing compiled them here, so they have classes.
-    const lines = root
-      .findAll((node: Tree) => /rotate-45/.test(node.props.className))
-      .map((node: Tree) => StyleSheet.flatten(hozoClasses(node.props.className)).borderColor)
-    assert.equal(lines.length, 2)
-    assert.equal(lines[0], lines[1])
-    return [row.backgroundColor, row.borderColor, text('A'), lines[0]]
+    return [row.backgroundColor, row.borderColor, text('A'), marks(root)[0]]
   }
   const named = (...names: string[]) => names.map((name) => color(`hozo-${name}`))
   const resting = named('surface', 'border', 'text-body', 'text-muted')

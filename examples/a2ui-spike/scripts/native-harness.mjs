@@ -30,6 +30,7 @@ export async function buildNativeCatalogHarness() {
     'packages/ui/src/accordion.tsx',
     'packages/ui/src/button.tsx',
     'packages/ui/src/button-icon.tsx',
+    'packages/ui/src/sized-icon.tsx',
     'packages/ui/src/calendar-day.tsx',
     'packages/ui/src/calendar-look.ts',
     'packages/ui/src/card.tsx',
@@ -56,7 +57,7 @@ export async function buildNativeCatalogHarness() {
     'packages/a2ui/src/basic-images.tsx',
     'packages/a2ui/src/basic-media.tsx',
     'packages/ui/src/chip.tsx',
-    'packages/ui/src/cross.tsx',
+    'packages/ui/src/marks.tsx',
     'packages/a2ui/src/charts-catalog.tsx',
   ]) {
     cache.scanFile(rel, readFileSync(path.join(repoRoot, rel), 'utf8'), 1)

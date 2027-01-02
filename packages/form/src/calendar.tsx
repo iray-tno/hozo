@@ -143,6 +143,13 @@ interface Shared {
   previousMonthLabel?: string
   nextMonthLabel?: string
   /**
+   * What the two month buttons draw, hidden from readers, who have the labels.
+   * `‹` and `›` by default. They point back and forward, so a drawn one turns
+   * round where the reading does.
+   */
+  previousMonthIcon?: ReactNode
+  nextMonthIcon?: ReactNode
+  /**
    * Carried and ignored, like `autoFocus` is on the Native half.
    *
    * Today is marked with `aria-current="date"` here, and a screen reader
@@ -303,6 +310,8 @@ export function HozoCalendar(props: HozoCalendarProps) {
     accessibilityLabel,
     previousMonthLabel: previousMonthLabelProp,
     nextMonthLabel: nextMonthLabelProp,
+    previousMonthIcon = '‹',
+    nextMonthIcon = '›',
     renderDay,
   } = props
   // A string from the prop, then the project's i18n, then English;
@@ -474,7 +483,7 @@ export function HozoCalendar(props: HozoCalendarProps) {
           className={monthButtonClassName}
           onClick={() => page(-1)}
         >
-          {'‹'}
+          <span aria-hidden="true">{previousMonthIcon}</span>
         </button>
         {/*
           Announced when it changes, so paging with the buttons says where it
@@ -493,7 +502,7 @@ export function HozoCalendar(props: HozoCalendarProps) {
           className={monthButtonClassName}
           onClick={() => page(1)}
         >
-          {'›'}
+          <span aria-hidden="true">{nextMonthIcon}</span>
         </button>
       </div>
       {/*

@@ -145,35 +145,23 @@ The clock's two arrows are 24 by 24 and are told apart only by data-hozo-step --
 end of paragraph
 group, Arrival time
 button, Increase Hour
-▲
-end of button, Increase Hour
 spinbutton, Hour, max value 12, min value 1, current value 9:30 AM
 9
 end of spinbutton, Hour, max value 12, min value 1, current value 9:30 AM
 button, Decrease Hour
-▼
-end of button, Decrease Hour
 button, Increase Minute
-▲
-end of button, Increase Minute
 spinbutton, Minute, max value 59, min value 0, current value 9:30 AM
 30
 end of spinbutton, Minute, max value 59, min value 0, current value 9:30 AM
 button, Decrease Minute
-▼
-end of button, Decrease Minute
 button, AM or PM
 AM
 end of button, AM or PM
 end of group, Arrival time
 group, September
 button, Previous month
-‹
-end of button, Previous month
 September 2026
 button, Next month
-›
-end of button, Next month
 grid, September 2026
 rowgroup
 row, Sunday, August 30, 2026 Monday, August 31, 2026 Tuesday, September 1, 2026 Wednesday, September 2, 2026 Thursday, September 3, 2026 Friday, September 4, 2026 Saturday, September 5, 2026

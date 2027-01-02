@@ -21,9 +21,11 @@
     month?
     monthButtonClassName?
     monthButtonStyle?  (React Native only)
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
+    previousMonthIcon?
     previousMonthLabel?
     range?
     rangeEndLabel?
@@ -86,9 +88,11 @@
     month?
     monthButtonClassName?
     monthButtonStyle?  (React Native only)
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
+    previousMonthIcon?
     previousMonthLabel?
     range?
     rangeEndLabel?
@@ -121,9 +125,11 @@
     month?
     monthButtonClassName?
     monthButtonStyle?  (React Native only)
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
+    previousMonthIcon?
     previousMonthLabel?
     range
     rangeEndLabel?
@@ -153,9 +159,11 @@
     month?
     monthButtonClassName?
     monthButtonStyle?  (React Native only)
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
+    previousMonthIcon?
     previousMonthLabel?
     range?
     renderDay?
@@ -188,16 +196,19 @@
     formatValue?
     gridClassName?
     headerClassName?
+    icon?
     locale?
     max?
     min?
     month?
     monthButtonClassName?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     renderDay?
     style?  (React Native only)
@@ -223,16 +234,19 @@
     formatValue?
     gridClassName?
     headerClassName?
+    icon?
     locale?
     max?
     min?
     month?
     monthButtonClassName?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     renderDay?
     style?  (React Native only)
@@ -258,16 +272,19 @@
     formatValue?
     gridClassName?
     headerClassName?
+    icon?
     locale?
     max?
     min?
     month?
     monthButtonClassName?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     rangeEndLabel?
     rangeSeparator?
@@ -296,16 +313,19 @@
     formatValue?
     gridClassName?
     headerClassName?
+    icon?
     locale?
     max?
     min?
     month?
     monthButtonClassName?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     rangeEndLabel?
     rangeSeparator?
@@ -351,16 +371,19 @@
     gridClassName?
     headerClassName?
     hour12?
+    icon?
     locale?
     max?
     min?
     month?
     monthButtonClassName?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     renderDay?
     style?  (React Native only)
@@ -392,16 +415,19 @@
     gridClassName?
     headerClassName?
     hour12?
+    icon?
     locale?
     max?
     min?
     month?
     monthButtonClassName?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     renderDay?
     style?  (React Native only)
@@ -729,6 +755,7 @@
   TimePicker
     accessibilityLabel?
     className?
+    decreaseIcon?
     decreaseLabel?
     defaultValue?
     disabled?
@@ -738,6 +765,7 @@
     fieldTextStyle?  (React Native only)
     hour12?
     hourFieldLabel?
+    increaseIcon?
     increaseLabel?
     locale?
     max?
@@ -756,6 +784,7 @@
   TimePickerProps
     accessibilityLabel?
     className?
+    decreaseIcon?
     decreaseLabel?
     defaultValue?
     disabled?
@@ -765,6 +794,7 @@
     fieldTextStyle?  (React Native only)
     hour12?
     hourFieldLabel?
+    increaseIcon?
     increaseLabel?
     locale?
     max?

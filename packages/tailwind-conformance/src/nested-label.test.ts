@@ -172,7 +172,7 @@ const load = (source: string, near?: string) =>
   loadNativeModule(source, near, { root: project, compiler })
 const { HozoButton } = load(read('button'), path.join(ui, 'src'))
 const { HozoCheckbox, HozoSwitch } = load(read('toggle'))
-const { HozoAlert } = load(read('status'))
+const { HozoAlert } = load(read('status'), path.join(ui, 'src'))
 Object.assign(require(stub), {
   Alert: HozoAlert,
   Button: HozoButton,

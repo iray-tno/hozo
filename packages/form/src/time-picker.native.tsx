@@ -3,7 +3,7 @@ import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoSplitTextStyle } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import {
   AccessibilityInfo,
   Platform,
@@ -109,6 +109,9 @@ export interface HozoTimePickerProps {
    */
   increaseLabel?: string
   decreaseLabel?: string
+  /** What the arrows draw, hidden from readers. `▲` and `▼` by default. */
+  increaseIcon?: ReactNode
+  decreaseIcon?: ReactNode
   /** What a field shows before anything is chosen. */
   emptyLabel?: string
 }
@@ -271,6 +274,8 @@ export function HozoTimePicker({
   periodLabels = { am: 'AM', pm: 'PM' },
   increaseLabel: increaseLabelProp,
   decreaseLabel: decreaseLabelProp,
+  increaseIcon = '▲',
+  decreaseIcon = '▼',
   emptyLabel: emptyLabelProp,
 }: HozoTimePickerProps) {
   if (hozoTimePickerStyle && className !== undefined)
@@ -383,7 +388,7 @@ export function HozoTimePicker({
   const rootLabelStyle: StyleProp<TextStyle> = [hozoInheritedTextStyle, rootText as TextStyle]
   const fieldLabelStyle: StyleProp<TextStyle> = [rootLabelStyle, fieldText as TextStyle]
 
-  const stepper = (field: 'hour' | 'minute' | 'period', direction: 1 | -1, glyph: string) => (
+  const stepper = (field: 'hour' | 'minute' | 'period', direction: 1 | -1) => (
     <PickerButton
       accessibilityLabel={`${direction === 1 ? increaseLabel : decreaseLabel} ${fieldName(field)}`}
       disabled={disabled}
@@ -397,15 +402,14 @@ export function HozoTimePicker({
       }}
       style={stepStyle}
       inheritedTextStyle={fieldLabelStyle}
+      icon={direction === 1 ? increaseIcon : decreaseIcon}
       onPress={() => stepBy(field, direction, true)}
-    >
-      {glyph}
-    </PickerButton>
+    />
   )
 
   const field = (name: 'hour' | 'minute', label: string) => (
     <View style={fieldBox as ViewStyle}>
-      {stepper(name, 1, '▲')}
+      {stepper(name, 1)}
       <TimePickerValue
         label={label}
         text={textOf(name)}
@@ -425,7 +429,7 @@ export function HozoTimePicker({
         change the value on the strength of an untested one would trade a
         control a reader cannot hear for a control it cannot reach.
       */}
-      {stepper(name, -1, '▼')}
+      {stepper(name, -1)}
     </View>
   )
 

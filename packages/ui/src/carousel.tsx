@@ -12,6 +12,7 @@
 
 import { cx } from '@hozo/core'
 import { Carousel as CarouselPattern, type CarouselProps } from '@hozo/patterns'
+import { BackMark, ForwardMark } from './marks.tsx'
 
 export type HozoCarouselProps = CarouselProps
 
@@ -50,11 +51,15 @@ function StyledCarousel({
   pickerClassName,
   pickerItemClassName,
   currentPickerItemClassName,
+  previousIcon = <BackMark />,
+  nextIcon = <ForwardMark />,
   ...props
 }: HozoCarouselProps) {
   return (
     <CarouselPattern
       {...props}
+      previousIcon={previousIcon}
+      nextIcon={nextIcon}
       className={cx(root, className)}
       controlsClassName={cx(controls, controlsClassName)}
       controlClassName={cx(control, controlClassName)}

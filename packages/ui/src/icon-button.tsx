@@ -17,7 +17,8 @@
 import { cx } from '@hozo/core'
 import { Button as ButtonPrimitive, type ButtonProps } from '@hozo/primitives'
 import type { HozoButtonSize, HozoButtonTone } from './button.tsx'
-import { ButtonIcon, type HozoButtonIcon } from './button-icon.tsx'
+import { ButtonIcon } from './button-icon.tsx'
+import type { HozoButtonIcon } from './sized-icon.tsx'
 
 export type HozoIconButtonShape = 'square' | 'round'
 

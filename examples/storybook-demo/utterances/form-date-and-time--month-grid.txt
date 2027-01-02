@@ -4,12 +4,8 @@ A grid of days reached with the arrow keys, Home and End, and PageUp or PageDown
 end of paragraph
 group, Departure date
 button, Previous month, disabled
-‹
-end of button, Previous month, disabled
 September 2026
 button, Next month
-›
-end of button, Next month
 grid, September 2026
 rowgroup
 row, Monday, August 31, 2026 Tuesday, September 1, 2026 Wednesday, September 2, 2026 Thursday, September 3, 2026 Friday, September 4, 2026 Saturday, September 5, 2026 Sunday, September 6, 2026

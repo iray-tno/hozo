@@ -5,7 +5,7 @@
  * `icon` is an icon's data, drawn here with `@hozo/svg`'s `Icon`, or an element
  * for a picture that is not such data. So a Native application with a button
  * needs `react-native-svg`, whether it draws icons or not: Metro does not
- * tree-shake. The components' own marks will need it in any case.
+ * tree-shake. The components' own marks need it in any case.
  *
  * ## Why the spacing is here, as negative margins
  *
@@ -20,18 +20,8 @@
  */
 
 import { View } from '@hozo/core'
-// Apart from the value: where a build keeps `import { type … }` as an import,
-// the package's entry would load Skia.
-import type { IconNode } from '@hozo/svg'
-import { Icon } from '@hozo/svg'
-import { cloneElement, isValidElement, type ReactElement } from 'react'
 import type { HozoButtonSize } from './button.tsx'
-
-/**
- * An icon as data, the shape `lucide` exports for every icon, or an element for
- * anything else.
- */
-export type HozoButtonIcon = IconNode | ReactElement
+import { type HozoButtonIcon, sizedIcon } from './sized-icon.tsx'
 
 // The icon is a little smaller than its box, which keeps lengths on the 4px
 // grid of `grid.test.ts`.
@@ -42,15 +32,6 @@ const PILL_SM_START = 'flex flex-row size-5 shrink-0 items-center justify-center
 const PILL_SM_END = 'flex flex-row size-5 shrink-0 items-center justify-center -me-3'
 const TOP = 'flex flex-row size-6 shrink-0 items-center justify-center'
 const BARE = 'flex flex-row shrink-0 items-center justify-center'
-
-/** `icon` at `size`, unless it has a size of its own or cannot take one. */
-function sized(icon: HozoButtonIcon, size: number) {
-  if (!isValidElement<{ size?: number | string }>(icon))
-    return <Icon icon={icon as IconNode} size={size} />
-  return typeof icon.type !== 'string' && icon.props.size === undefined
-    ? cloneElement(icon, { size })
-    : icon
-}
 
 export function ButtonIcon({
   icon,
@@ -69,7 +50,7 @@ export function ButtonIcon({
   if (at === 'top' || at === 'alone') {
     return (
       <View aria-hidden className={at === 'top' && !small ? TOP : BARE}>
-        {sized(icon, small ? 18 : at === 'top' ? 22 : 20)}
+        {sizedIcon(icon, small ? 18 : at === 'top' ? 22 : 20)}
       </View>
     )
   }
@@ -88,7 +69,7 @@ export function ButtonIcon({
                 : PILL_MD_START
       }
     >
-      {sized(icon, small ? 16 : pill ? 20 : 18)}
+      {sizedIcon(icon, small ? 16 : pill ? 20 : 18)}
     </View>
   )
 }

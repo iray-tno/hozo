@@ -35,6 +35,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
+import { iconText } from './label-text.native.tsx'
 import { sentences } from './sentences.ts'
 import { splitTextStyle, wholeText } from './text-style.native.ts'
 
@@ -209,19 +210,7 @@ function DismissButton({
       style={(interaction) => buttonStyle(className, interaction)[0]}
       onPress={() => onDismiss()}
     >
-      {(interaction) =>
-        typeof icon === 'string' || typeof icon === 'number' ? (
-          <Text
-            style={[text, buttonStyle(className, interaction)[1]]}
-            importantForAccessibility="no"
-            accessibilityElementsHidden
-          >
-            {icon}
-          </Text>
-        ) : (
-          icon
-        )
-      }
+      {(interaction) => iconText(icon, [text, buttonStyle(className, interaction)[1]])}
     </Pressable>
   )
 }

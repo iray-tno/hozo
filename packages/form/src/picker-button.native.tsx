@@ -2,7 +2,7 @@ import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoSplitTextStyle } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
-import { useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import {
   Pressable,
   type StyleProp,
@@ -11,6 +11,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { ControlIcon } from './control-icon.native.tsx'
 import { type PickerButtonClassFacts, pickerButtonClassConstants } from './owner-facts.native.ts'
 
 /** The date/time picker buttons share the same real Web button owner,
@@ -19,6 +20,7 @@ import { type PickerButtonClassFacts, pickerButtonClassConstants } from './owner
  * This leaf also keeps pointer/focus updates out of their Calendar render. */
 export function PickerButton({
   children,
+  icon,
   className,
   hozoButtonStyle,
   style,
@@ -31,7 +33,9 @@ export function PickerButton({
   accessibilityValue,
   onPress,
 }: {
-  children: string
+  /** The words. An arrow has an icon alone, and a label. */
+  children?: string
+  icon?: ReactNode
   className?: string
   hozoButtonStyle?: (
     state: PickerButtonClassFacts & Readonly<Record<`data-${string}`, boolean>>,
@@ -71,6 +75,9 @@ export function PickerButton({
       hozoAuthoredStyle(style),
     ]) ?? {},
   )
+  const look = [inheritedTextStyle, text as TextStyle, textStyle]
+  const mark = icon ? <ControlIcon style={look}>{icon}</ControlIcon> : null
+  const words = children === undefined ? null : <Text style={look}>{children}</Text>
   return (
     <Pressable
       accessibilityRole="button"
@@ -95,7 +102,14 @@ export function PickerButton({
       onPointerDown={handlers.pointerDown}
       onKeyDown={handlers.keyDown}
     >
-      <Text style={[inheritedTextStyle, text as TextStyle, textStyle]}>{children}</Text>
+      {mark && words ? (
+        <>
+          {mark}
+          {words}
+        </>
+      ) : (
+        (mark ?? words)
+      )}
     </Pressable>
   )
 }

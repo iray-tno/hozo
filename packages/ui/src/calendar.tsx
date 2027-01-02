@@ -32,6 +32,7 @@ import { Calendar as CalendarPattern, type CalendarProps } from '@hozo/form'
 
 import { renderCalendarDay } from './calendar-day.tsx'
 import { CALENDAR } from './calendar-look.ts'
+import { BackMark, ForwardMark } from './marks.tsx'
 
 /**
  * Distributed over the union, so `range: true` keeps the value type that goes
@@ -50,12 +51,20 @@ export type { CalendarDay as HozoCalendarDay } from '@hozo/form'
 const group =
   'inline-flex flex-col gap-2 rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text p-4'
 
-export function HozoCalendar({ className, renderDay, ...rest }: HozoCalendarProps) {
+export function HozoCalendar({
+  className,
+  renderDay,
+  previousMonthIcon = <BackMark />,
+  nextMonthIcon = <ForwardMark />,
+  ...rest
+}: HozoCalendarProps) {
   return (
     <CalendarPattern
       // The cast is what the distributed type costs: JSX resolves a spread of a
       // union poorly, and the discriminant is intact where the caller writes it.
       {...(rest as CalendarProps)}
+      previousMonthIcon={previousMonthIcon}
+      nextMonthIcon={nextMonthIcon}
       className={cx(group, className)}
       headerClassName={CALENDAR.header}
       monthButtonClassName={CALENDAR.monthButton}

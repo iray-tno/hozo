@@ -4,7 +4,7 @@ import { activateHozoNavigation, useHozoNavigation } from '@hozo/engine/navigati
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useCallback, useState } from 'react'
 import { Linking, type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native'
-import { labelText } from './label-text.native.tsx'
+import { iconText, labelText } from './label-text.native.tsx'
 import { paginationItems } from './pagination-rules.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import {
@@ -157,7 +157,12 @@ export function HozoPagination({
         style={(interaction) => look(interaction)[0]}
         onPress={() => go(target)}
       >
-        {(interaction) => labelText(content, [rowText, look(interaction)[1]])}
+        {(interaction) => {
+          const text = [rowText, look(interaction)[1]]
+          return key === 'previous' || key === 'next'
+            ? iconText(content, text)
+            : labelText(content, text)
+        }}
       </Pressable>
     )
   }

@@ -4,12 +4,8 @@ A grid of days reached with the arrow keys, Home and End, and PageUp or PageDown
 end of paragraph
 group, Departure date
 button, Previous month, disabled
-‹
-end of button, Previous month, disabled
 September 2026
 button, Next month
-›
-end of button, Next month
 grid, September 2026
 rowgroup
 row, Monday, August 31, 2026 Tuesday, September 1, 2026 Wednesday, September 2, 2026 Thursday, September 3, 2026 Friday, September 4, 2026 Saturday, September 5, 2026 Sunday, September 6, 2026
@@ -159,12 +155,8 @@ The grid says it selects more than one day, and every day in the range is select
 end of paragraph
 group, Dates of stay
 button, Previous month
-‹
-end of button, Previous month
 September 2026
 button, Next month
-›
-end of button, Next month
 grid, September 2026, multi-selectable
 rowgroup
 row, Monday, August 31, 2026 Tuesday, September 1, 2026 Wednesday, September 2, 2026 Thursday, September 3, 2026 Friday, September 4, 2026 Saturday, September 5, 2026 Sunday, September 6, 2026
@@ -314,23 +306,15 @@ Spinbuttons that can be typed as well as stepped. Each field announces the whole
 end of paragraph
 group, Arrival time
 button, Increase Hour
-▲
-end of button, Increase Hour
 spinbutton, Hour, max value 12, min value 1, current value 9:30 AM
 9
 end of spinbutton, Hour, max value 12, min value 1, current value 9:30 AM
 button, Decrease Hour
-▼
-end of button, Decrease Hour
 button, Increase Minute
-▲
-end of button, Increase Minute
 spinbutton, Minute, max value 59, min value 0, current value 9:30 AM
 30
 end of spinbutton, Minute, max value 59, min value 0, current value 9:30 AM
 button, Decrease Minute
-▼
-end of button, Decrease Minute
 button, AM or PM
 AM
 end of button, AM or PM
@@ -340,23 +324,15 @@ The same component again, with the arrows above and below instead. Both are the 
 end of paragraph
 group, Arrival time, stacked arrows
 button, Increase Hour
-▲
-end of button, Increase Hour
 spinbutton, Hour, max value 12, min value 1, current value 9:30 AM
 9
 end of spinbutton, Hour, max value 12, min value 1, current value 9:30 AM
 button, Decrease Hour
-▼
-end of button, Decrease Hour
 button, Increase Minute
-▲
-end of button, Increase Minute
 spinbutton, Minute, max value 59, min value 0, current value 9:30 AM
 30
 end of spinbutton, Minute, max value 59, min value 0, current value 9:30 AM
 button, Decrease Minute
-▼
-end of button, Decrease Minute
 button, AM or PM
 AM
 end of button, AM or PM

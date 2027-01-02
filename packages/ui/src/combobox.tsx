@@ -41,7 +41,7 @@ import {
   type ComboboxSingleProps,
 } from '@hozo/patterns'
 import type { JSX } from 'react'
-import { Cross } from './cross.tsx'
+import { CloseMark } from './marks.tsx'
 
 type Drawn =
   | 'inputClassName'
@@ -116,7 +116,7 @@ function StyledCombobox<T>({ className, ...rest }: HozoComboboxProps<T>) {
         chosenClassName={chosen}
         chosenItemClassName={chosenItem}
         removeClassName={remove}
-        removeIcon={<Cross />}
+        removeIcon={<CloseMark />}
       />
     )
   return (

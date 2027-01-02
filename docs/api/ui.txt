@@ -328,9 +328,11 @@
     min?
     month?
     monthButtonStyle?  (React Native only)
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
+    previousMonthIcon?
     previousMonthLabel?
     range?
     rangeEndLabel?
@@ -358,9 +360,11 @@
     min?
     month?
     monthButtonStyle?  (React Native only)
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
+    previousMonthIcon?
     previousMonthLabel?
     range?
     rangeEndLabel?
@@ -802,15 +806,18 @@
     disabled?
     firstDayOfWeek?
     formatValue?
+    icon?
     locale?
     max?
     min?
     month?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     renderDay?
     style?  (React Native only)
@@ -830,15 +837,18 @@
     disabled?
     firstDayOfWeek?
     formatValue?
+    icon?
     locale?
     max?
     min?
     month?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     renderDay?
     style?  (React Native only)
@@ -858,15 +868,18 @@
     disabled?
     firstDayOfWeek?
     formatValue?
+    icon?
     locale?
     max?
     min?
     month?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     rangeEndLabel?
     rangeSeparator?
@@ -889,15 +902,18 @@
     disabled?
     firstDayOfWeek?
     formatValue?
+    icon?
     locale?
     max?
     min?
     month?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     rangeEndLabel?
     rangeSeparator?
@@ -925,15 +941,18 @@
     firstDayOfWeek?
     formatValue?
     hour12?
+    icon?
     locale?
     max?
     min?
     month?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     renderDay?
     style?  (React Native only)
@@ -958,15 +977,18 @@
     firstDayOfWeek?
     formatValue?
     hour12?
+    icon?
     locale?
     max?
     min?
     month?
+    nextMonthIcon?
     nextMonthLabel?
     onChange?
     onMonthChange?
     onOpenChange?
     placeholder?
+    previousMonthIcon?
     previousMonthLabel?
     renderDay?
     style?  (React Native only)
@@ -1914,6 +1936,7 @@
     disabled?  (React Native only)
     editable?  (Web only)
     hitSlop?  (Web only)
+    icon?
     inert?  (React Native only)
     inputMode?  (Web only)
     keyboardAppearance?  (Web only)
@@ -1952,6 +1975,7 @@
     disabled?  (React Native only)
     editable?  (Web only)
     hitSlop?  (Web only)
+    icon?
     inert?  (React Native only)
     inputMode?  (Web only)
     keyboardAppearance?  (Web only)
@@ -2425,6 +2449,7 @@
   TimePicker
     accessibilityLabel?
     className?
+    decreaseIcon?
     decreaseLabel?
     defaultValue?
     disabled?
@@ -2433,6 +2458,7 @@
     fieldTextStyle?  (React Native only)
     hour12?
     hourFieldLabel?
+    increaseIcon?
     increaseLabel?
     locale?
     max?
@@ -2448,6 +2474,7 @@
   TimePickerProps
     accessibilityLabel?
     className?
+    decreaseIcon?
     decreaseLabel?
     defaultValue?
     disabled?
@@ -2456,6 +2483,7 @@
     fieldTextStyle?  (React Native only)
     hour12?
     hourFieldLabel?
+    increaseIcon?
     increaseLabel?
     locale?
     max?

@@ -125,10 +125,14 @@ test('a dry run writes nothing; --write copies the closure with its origin; a se
     'calendar-day.tsx',
     'calendar-look.ts',
     'date-time-picker.tsx',
+    'marks.tsx',
+    'sized-icon.tsx',
     'time-picker.tsx',
   ])
   for (const file of [
     'date-time-picker.tsx',
+    'marks.tsx',
+    'sized-icon.tsx',
     'calendar-day.tsx',
     'calendar-look.ts',
     'time-picker.tsx',
@@ -191,8 +195,8 @@ test('packages the copies import that package.json does not declare, with the in
   const root = project(t, { 'pnpm-lock.yaml': '' }, { '@hozo/ui': version, '@hozo/core': version })
   const result = await add(root, 'date-picker', '--format', 'json')
   const report = JSON.parse(result.output)
-  assert.deepEqual(report.missingPackages, ['@hozo/form'])
-  assert.equal(report.install, 'pnpm add @hozo/form')
+  assert.deepEqual(report.missingPackages, ['@hozo/form', '@hozo/svg', 'react'])
+  assert.equal(report.install, 'pnpm add @hozo/form @hozo/svg react')
 })
 
 test('callers importing the component from @hozo/ui are listed with the import from the copy', async (t) => {
@@ -255,7 +259,7 @@ test("a component's own name finds the file it is in", async (t) => {
   const report = JSON.parse((await add(root, 'badge', 'Checkbox', '--format', 'json')).output)
   assert.deepEqual(
     report.files.map((entry) => entry.upstream),
-    ['src/status.tsx', 'src/toggle.tsx'],
+    ['src/status.tsx', 'src/marks.tsx', 'src/toggle.tsx'],
   )
 })
 

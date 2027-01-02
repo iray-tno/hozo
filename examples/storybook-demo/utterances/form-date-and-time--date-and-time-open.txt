@@ -9,12 +9,8 @@ dialog, Choose a date and time, modal
 dialog, Choose a date and time, modal
 group
 button, Previous month, disabled
-‹
-end of button, Previous month, disabled
 September 2026
 button, Next month
-›
-end of button, Next month
 grid, September 2026
 rowgroup
 row, Monday, August 31, 2026 Tuesday, September 1, 2026 Wednesday, September 2, 2026 Thursday, September 3, 2026 Friday, September 4, 2026 Saturday, September 5, 2026 Sunday, September 6, 2026
@@ -160,23 +156,15 @@ end of grid, September 2026
 end of group
 group
 button, Increase Hour
-▲
-end of button, Increase Hour
 spinbutton, Hour, max value 12, min value 1, current value 9:30 AM
 9
 end of spinbutton, Hour, max value 12, min value 1, current value 9:30 AM
 button, Decrease Hour
-▼
-end of button, Decrease Hour
 button, Increase Minute
-▲
-end of button, Increase Minute
 spinbutton, Minute, max value 59, min value 0, current value 9:30 AM
 30
 end of spinbutton, Minute, max value 59, min value 0, current value 9:30 AM
 button, Decrease Minute
-▼
-end of button, Decrease Minute
 button, AM or PM
 AM
 end of button, AM or PM

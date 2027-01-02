@@ -85,7 +85,7 @@ const { HozoButton } = load(read('button'), path.join(ui, 'src'))
 const { Chip } = load(read('chip'), path.join(ui, 'src'))
 const { CommandPalette } = load(read('command-palette'))
 const { Input } = load(read('input'))
-const { Pagination } = load(read('pagination'))
+const { Pagination } = load(read('pagination'), path.join(ui, 'src'))
 const { Stepper } = load(read('stepper'))
 
 const drawings: { root: NonNullable<Tree>; unmount(): void }[] = []
@@ -269,6 +269,7 @@ test("a caller's item class loses to a component's state class list and wins at 
         h(Pagination, {
           page: 1,
           pageCount: 3,
+          previousIcon: '‹',
           itemClassName: base,
           disabledItemClassName: state,
           currentItemClassName: state,

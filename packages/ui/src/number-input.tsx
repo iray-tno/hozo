@@ -24,9 +24,10 @@
  * `null` is a value: an empty field is "no number", not zero.
  */
 
-import { cx, hozoBaseMessages, Text, TextInput, useHozoI18n, View } from '@hozo/core'
+import { cx, hozoBaseMessages, TextInput, useHozoI18n, View } from '@hozo/core'
 import { useEffect, useRef, useState } from 'react'
-import { HozoButton as Button } from './button.tsx'
+import { HozoIconButton as IconButton } from './icon-button.tsx'
+import { MINUS, PLUS } from './marks.tsx'
 
 export interface HozoNumberInputProps {
   /** The field's name. Required: a number with no name is a number of what? */
@@ -45,6 +46,7 @@ export interface HozoNumberInputProps {
 
 type Focusable = { focus?: () => void }
 
+// The buttons are `h-auto` below: as tall as the field, which grows with its font.
 const group = 'flex flex-row items-stretch gap-1'
 const field =
   'w-20 rounded-hozo-control border border-hozo-border-strong bg-hozo-surface px-3 py-2 text-center text-sm text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:bg-hozo-surface-raised disabled:text-hozo-text-subtle'
@@ -175,14 +177,14 @@ function StyledNumberInput({
   const text = draft ?? (current === null ? '' : current.toFixed(decimals(step)))
   return (
     <View className={cx(group, className)}>
-      <Button
+      <IconButton
         size="sm"
         accessibilityLabel={say('hozo.numberInput.decrease')}
         disabled={disabled || atMin}
+        className="h-auto"
+        icon={MINUS}
         onPress={() => stepBy(-1, true)}
-      >
-        <Text aria-hidden>−</Text>
-      </Button>
+      />
       <TextInput
         ref={(node) => {
           fieldRef.current = node
@@ -209,14 +211,14 @@ function StyledNumberInput({
         }}
         className={field}
       />
-      <Button
+      <IconButton
         size="sm"
         accessibilityLabel={say('hozo.numberInput.increase')}
         disabled={disabled || atMax}
+        className="h-auto"
+        icon={PLUS}
         onPress={() => stepBy(1, true)}
-      >
-        <Text aria-hidden>+</Text>
-      </Button>
+      />
     </View>
   )
 }

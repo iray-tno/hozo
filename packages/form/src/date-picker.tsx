@@ -54,6 +54,11 @@ export interface HozoDatePickerProps {
   dialogLabel?: string
   previousMonthLabel?: string
   nextMonthLabel?: string
+  /** What the Calendar's two month buttons draw; see `Calendar`. */
+  previousMonthIcon?: ReactNode
+  nextMonthIcon?: ReactNode
+  /** Drawn before the button's text, and hidden from readers. None by default. */
+  icon?: ReactNode
   /** The word that marks today on Native; see `Calendar`. */
   todayLabel?: string
   /** Names the button when the caller wants something other than its text. */
@@ -103,6 +108,9 @@ export function HozoDatePicker({
   dialogLabel: dialogLabelProp,
   previousMonthLabel,
   nextMonthLabel,
+  previousMonthIcon,
+  nextMonthIcon,
+  icon,
   todayLabel,
   accessibilityLabel,
   renderDay,
@@ -168,6 +176,7 @@ export function HozoDatePicker({
         className={triggerClassName}
         onClick={() => change(!open)}
       >
+        {icon ? <span aria-hidden="true">{icon}</span> : null}
         {accessibilityLabel ? (
           <>
             <span id={`${base}-name`} hidden>
@@ -228,6 +237,8 @@ export function HozoDatePicker({
                     weeks={weeks}
                     previousMonthLabel={previousMonthLabel}
                     nextMonthLabel={nextMonthLabel}
+                    previousMonthIcon={previousMonthIcon}
+                    nextMonthIcon={nextMonthIcon}
                     todayLabel={todayLabel}
                     renderDay={renderDay}
                   />

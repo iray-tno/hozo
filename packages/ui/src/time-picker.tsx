@@ -39,6 +39,7 @@
  */
 
 import { TimePicker as TimePickerPattern, type TimePickerProps } from '@hozo/form'
+import { DownMark, UpMark } from './marks.tsx'
 
 export type HozoTimePickerProps = Omit<
   TimePickerProps,
@@ -79,10 +80,17 @@ const step =
 const period =
   'inline-flex min-h-12 items-center justify-center rounded-hozo-control border border-hozo-border-strong bg-hozo-surface px-3 text-sm font-semibold text-hozo-text cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:cursor-not-allowed disabled:hover:bg-transparent'
 
-export function HozoTimePicker({ className, ...rest }: HozoTimePickerProps) {
+export function HozoTimePicker({
+  className,
+  increaseIcon = <UpMark />,
+  decreaseIcon = <DownMark />,
+  ...rest
+}: HozoTimePickerProps) {
   return (
     <TimePickerPattern
       {...rest}
+      increaseIcon={increaseIcon}
+      decreaseIcon={decreaseIcon}
       className={className ? `${group} ${className}` : group}
       fieldClassName={field}
       valueClassName={value}

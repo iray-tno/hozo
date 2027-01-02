@@ -1,12 +1,8 @@
 heading, Calendar, level 2
 group, Today chosen
 button, Previous month
-‹
-end of button, Previous month
 September 2026
 button, Next month
-›
-end of button, Next month
 grid, September 2026
 rowgroup
 row, Sunday, August 30, 2026 Monday, August 31, 2026 Tuesday, September 1, 2026 Wednesday, September 2, 2026 Thursday, September 3, 2026 Friday, September 4, 2026 Saturday, September 5, 2026
@@ -152,12 +148,8 @@ end of grid, September 2026
 end of group, Today chosen
 group, A range around today
 button, Previous month
-‹
-end of button, Previous month
 September 2026
 button, Next month
-›
-end of button, Next month
 grid, September 2026, multi-selectable
 rowgroup
 row, Sunday, August 30, 2026 Monday, August 31, 2026 Tuesday, September 1, 2026 Wednesday, September 2, 2026 Thursday, September 3, 2026 Friday, September 4, 2026 Saturday, September 5, 2026

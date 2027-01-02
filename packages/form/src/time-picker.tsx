@@ -1,5 +1,5 @@
 import { useHozoI18n, useHozoMessage } from '@hozo/behaviors'
-import { type KeyboardEvent, useCallback, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useCallback, useState } from 'react'
 
 import { hourLabel, minuteLabel, timeLabel, usesTwelveHour } from './time-format.ts'
 import {
@@ -79,6 +79,9 @@ export interface HozoTimePickerProps {
    */
   increaseLabel?: string
   decreaseLabel?: string
+  /** What the arrows draw, hidden from readers. `▲` and `▼` by default. */
+  increaseIcon?: ReactNode
+  decreaseIcon?: ReactNode
   /** What a field shows before anything is chosen. */
   emptyLabel?: string
 }
@@ -126,6 +129,8 @@ export function HozoTimePicker({
   periodLabels = { am: 'AM', pm: 'PM' },
   increaseLabel: increaseLabelProp,
   decreaseLabel: decreaseLabelProp,
+  increaseIcon = '▲',
+  decreaseIcon = '▼',
   emptyLabel: emptyLabelProp,
 }: HozoTimePickerProps) {
   // A string from the prop, then the project's i18n, then English;
@@ -256,7 +261,7 @@ export function HozoTimePicker({
    * reaching one by browsing should know what it is. The Native half's pair
    * are ordinary focusable buttons: there is no tab order there to lengthen.
    */
-  const arrow = (name: 'hour' | 'minute', direction: 1 | -1, glyph: string) => (
+  const arrow = (name: 'hour' | 'minute', direction: 1 | -1) => (
     <button
       data-hozo-pressable=""
       type="button"
@@ -275,7 +280,7 @@ export function HozoTimePicker({
       data-hozo-step={direction === 1 ? 'increase' : 'decrease'}
       onClick={() => stepBy(name, direction)}
     >
-      {glyph}
+      <span aria-hidden="true">{direction === 1 ? increaseIcon : decreaseIcon}</span>
     </button>
   )
 
@@ -299,7 +304,7 @@ export function HozoTimePicker({
     high: number,
   ) => (
     <div className={fieldClassName} data-hozo-field={name}>
-      {arrow(name, 1, '▲')}
+      {arrow(name, 1)}
       <div
         role="spinbutton"
         className={valueClassName}
@@ -316,7 +321,7 @@ export function HozoTimePicker({
       >
         {text}
       </div>
-      {arrow(name, -1, '▼')}
+      {arrow(name, -1)}
     </div>
   )
 

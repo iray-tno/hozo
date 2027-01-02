@@ -28,7 +28,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { carouselIndex } from './carousel-rules.ts'
-import { labelText } from './label-text.native.tsx'
+import { iconText, labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import {
   nonControlSlotConstants as nonControlSlotFacts,
@@ -155,7 +155,7 @@ export function HozoCarousel({
           change(target)
         }}
       >
-        {(interaction) => labelText(content, [rootText, look(interaction)[1]])}
+        {(interaction) => iconText(content, [rootText, look(interaction)[1]])}
       </Pressable>
     )
   }

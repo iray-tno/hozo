@@ -1,4 +1,5 @@
 import { hozoTextChildren } from '@hozo/behaviors'
+import { HozoInheritedScope, hozoCallerText } from '@hozo/primitives/generated/inherited-leaves'
 import type { ReactNode } from 'react'
 import { type StyleProp, Text, type TextStyle, View } from 'react-native'
 import { wholeText } from './text-style.native.ts'
@@ -21,12 +22,17 @@ const HIDDEN = {
 
 /**
  * The icon of a button that has a name of its own, hidden from readers. A
- * drawn one gets a `View`: inside a `Text` it would stand on the baseline.
+ * drawn one gets a `View`: inside a `Text` it would stand on the baseline. It is
+ * given the button's text styles to inherit, for its colour (decision 013).
  */
 export function iconText(icon: ReactNode, style: StyleProp<TextStyle>): ReactNode {
   const words = wholeText(icon)
   return words === undefined ? (
-    <View {...HIDDEN}>{hozoTextChildren(icon, style)}</View>
+    <View {...HIDDEN}>
+      <HozoInheritedScope style={hozoCallerText(style, [])}>
+        {hozoTextChildren(icon, style)}
+      </HozoInheritedScope>
+    </View>
   ) : (
     <Text {...HIDDEN} style={style}>
       {words}
