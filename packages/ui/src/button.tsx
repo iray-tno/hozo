@@ -101,6 +101,21 @@ const SM_TOP =
 const MD_TOP =
   'inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs'
 
+// `NEUTRAL` has a border and the others have none. Its padding is 1px less, so
+// that a row of buttons has one height and the icon stays where it was.
+const BORDERED_SM =
+  'inline-flex items-center justify-center gap-2 rounded-hozo-control px-[11px] py-[7px] text-sm'
+const BORDERED_MD =
+  'inline-flex items-center justify-center gap-2 rounded-hozo-control px-[15px] py-[11px] text-sm'
+const BORDERED_SM_PILL =
+  'inline-flex items-center justify-center gap-2 rounded-full px-[19px] py-[7px] text-sm'
+const BORDERED_MD_PILL =
+  'inline-flex items-center justify-center gap-2 rounded-full px-[23px] py-[11px] text-sm'
+const BORDERED_SM_TOP =
+  'inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-[7px] py-[3px] text-xs'
+const BORDERED_MD_TOP =
+  'inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-[11px] py-[7px] text-xs'
+
 /**
  * The focus ring lives in every one of these, and that is the point.
  *
@@ -311,16 +326,16 @@ export function HozoButton({
         className={cx(
           NEUTRAL,
           iconPosition === 'top' && size === 'sm'
-            ? SM_TOP
+            ? BORDERED_SM_TOP
             : iconPosition === 'top'
-              ? MD_TOP
+              ? BORDERED_MD_TOP
               : shape === 'pill' && size === 'sm'
-                ? SM_PILL
+                ? BORDERED_SM_PILL
                 : shape === 'pill'
-                  ? MD_PILL
+                  ? BORDERED_MD_PILL
                   : size === 'sm'
-                    ? SM
-                    : MD,
+                    ? BORDERED_SM
+                    : BORDERED_MD,
           className,
         )}
       >
@@ -337,16 +352,16 @@ export function HozoButton({
       className={cx(
         NEUTRAL,
         iconPosition === 'top' && size === 'sm'
-          ? SM_TOP
+          ? BORDERED_SM_TOP
           : iconPosition === 'top'
-            ? MD_TOP
+            ? BORDERED_MD_TOP
             : shape === 'pill' && size === 'sm'
-              ? SM_PILL
+              ? BORDERED_SM_PILL
               : shape === 'pill'
-                ? MD_PILL
+                ? BORDERED_MD_PILL
                 : size === 'sm'
-                  ? SM
-                  : MD,
+                  ? BORDERED_SM
+                  : BORDERED_MD,
         className,
       )}
     >

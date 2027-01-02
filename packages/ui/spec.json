@@ -3210,7 +3210,7 @@
             "sm"
           ],
           "default": "'md'",
-          "description": "44px, or 36px for `sm`: a `Button`'s height, without the border `neutral` adds.",
+          "description": "44px, or 36px for `sm`: a `Button`'s height.",
           "kind": "prop"
         },
         {

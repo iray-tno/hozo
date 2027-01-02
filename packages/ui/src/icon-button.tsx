@@ -33,7 +33,7 @@ export interface HozoIconButtonProps extends ButtonProps {
   /** The icon is all there is: a button with text is a `Button` with an `icon`. */
   children?: never
   tone?: HozoButtonTone
-  /** 44px, or 36px for `sm`: a `Button`'s height, without the border `neutral` adds. */
+  /** 44px, or 36px for `sm`: a `Button`'s height. */
   size?: HozoButtonSize
   /** `square` has a `Button`'s corners, to stand beside one. */
   shape?: HozoIconButtonShape

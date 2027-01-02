@@ -832,7 +832,7 @@ A button that is only an icon, with a name screen readers can say.
 | `icon` | `ReactNode` | — | Such as `<Icon icon={Close} />` from `@hozo/svg`. |
 | `children?` | `never` | — | The icon is all there is: a button with text is a `Button` with an `icon`. |
 | `tone?` | `"accent" \| "danger" \| "neutral" \| "quiet"` | `'neutral'` |  |
-| `size?` | `"md" \| "sm"` | `'md'` | 44px, or 36px for `sm`: a `Button`'s height, without the border `neutral` adds. |
+| `size?` | `"md" \| "sm"` | `'md'` | 44px, or 36px for `sm`: a `Button`'s height. |
 | `shape?` | `"round" \| "square"` | `'square'` | `square` has a `Button`'s corners, to stand beside one. |
 | `onPress?` | `() => void` | — |  |
 | `disabled?` | `boolean` | — |  |
