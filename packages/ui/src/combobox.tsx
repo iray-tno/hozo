@@ -41,6 +41,7 @@ import {
   type ComboboxSingleProps,
 } from '@hozo/patterns'
 import type { JSX } from 'react'
+import { Cross } from './cross.tsx'
 
 type Drawn =
   | 'inputClassName'
@@ -50,6 +51,7 @@ type Drawn =
   | 'chosenClassName'
   | 'chosenItemClassName'
   | 'removeClassName'
+  | 'removeIcon'
   | 'activeOptionClassName'
 
 type Single<T> = Omit<ComboboxSingleProps<T>, Drawn>
@@ -90,9 +92,9 @@ const empty = 'px-3 py-2 text-center text-sm text-hozo-text-subtle'
 const chosen = 'm-0 flex list-none flex-row flex-wrap gap-2 p-0 pb-2'
 // `Chip`'s pill and its remove button, for the reason the field gives above.
 const chosenItem =
-  'inline-flex flex-row items-center gap-1 rounded-full border border-hozo-border bg-hozo-surface px-3 py-1 text-sm leading-6 text-hozo-text-body'
+  'inline-flex flex-row items-center gap-1 rounded-full border border-hozo-border bg-hozo-surface px-4 py-1 text-sm leading-6 text-hozo-text-body'
 const remove =
-  'inline-flex size-6 items-center justify-center rounded-full border-0 bg-transparent p-0 text-hozo-text-muted cursor-pointer hover:bg-hozo-surface-hover hover:text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  '-me-3 inline-flex size-6 items-center justify-center rounded-full border-0 bg-transparent p-0 text-hozo-text-muted cursor-pointer hover:bg-hozo-surface-hover hover:text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 
 // Compiled output imports HozoCombobox for the pattern below; an export alias
 // preserves the public name without colliding with that generated binding.
@@ -114,6 +116,7 @@ function StyledCombobox<T>({ className, ...rest }: HozoComboboxProps<T>) {
         chosenClassName={chosen}
         chosenItemClassName={chosenItem}
         removeClassName={remove}
+        removeIcon={<Cross />}
       />
     )
   return (

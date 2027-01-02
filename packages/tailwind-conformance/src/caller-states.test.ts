@@ -78,10 +78,11 @@ after(() => {
 })
 const { hozoClasses } = await import(pathToFileURL(sheet).href)
 const compiler = createCompiler(theme)
-const load = (source: string) => loadNativeModule(source, undefined, { root: project, compiler })
+const load = (source: string, near?: string) =>
+  loadNativeModule(source, near, { root: project, compiler })
 const { Own, Unseen, Seen, Raw, Kept, Bare, Deep, Around, Box, Rest, Stack, Label } = load(app)
 const { HozoButton } = load(read('button'))
-const { Chip } = load(read('chip'))
+const { Chip } = load(read('chip'), path.join(ui, 'src'))
 const { CommandPalette } = load(read('command-palette'))
 const { Input } = load(read('input'))
 const { Pagination } = load(read('pagination'))
