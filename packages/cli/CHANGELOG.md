@@ -1,5 +1,14 @@
 # @hozo/cli
 
+## 0.14.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hozo/compiler@0.14.0
+  - @hozo/navigation@0.14.0
+  - @hozo/tailwind@0.14.0
+
 ## 0.13.0
 
 ### Minor Changes

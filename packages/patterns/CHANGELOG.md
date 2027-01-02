@@ -1,5 +1,16 @@
 # @hozo/patterns
 
+## 0.14.0
+
+### Patch Changes
+
+- [#3330](https://github.com/iray-tno/hozo/pull/3330) [`a36d2d0`](https://github.com/iray-tno/hozo/commit/a36d2d00189ca0f16eed165b93de977cdba32c87) Thanks [@iray-tno](https://github.com/iray-tno)! - The remove button of a `Chip`, and of an option chosen in a multiple `Combobox`, sits in the centre of the pill's round end, where it was 8px too far in. Its cross is drawn now, so it is in the middle with every font, and the label has 4px more room at a round end. In a `Chip` that a column stretches, the button is at the end rather than beside the label. The `Combobox` of `@hozo/patterns` takes a `removeIcon`.
+- Updated dependencies []:
+  - @hozo/behaviors@0.14.0
+  - @hozo/engine@0.14.0
+  - @hozo/primitives@0.14.0
+  - @hozo/typography@0.14.0
+
 ## 0.13.0
 
 ### Minor Changes

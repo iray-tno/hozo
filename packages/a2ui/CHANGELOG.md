@@ -1,5 +1,26 @@
 # @hozo/a2ui
 
+## 0.14.0
+
+### Minor Changes
+
+- [#3324](https://github.com/iray-tno/hozo/pull/3324) [`33648e2`](https://github.com/iray-tno/hozo/commit/33648e25323c5f25c916927f969cb3da0fd9bea2) Thanks [@iray-tno](https://github.com/iray-tno)! - **Breaking:** Unify `@hozo/a2ui/catalog` (`hozoUiCatalog`) and `@hozo/a2ui/schemas` (`hozoUiSchemaCatalog`) on top of A2UI's standard Basic Catalog (18 standard components + 14 built-in functions) with 9 non-overlapping `@hozo/ui` extensions (`Alert`, `Badge`, `Accordion`, `Select`, `Switch`, `Progress`, `Spinner`, `NumberInput`, `Table`), bumping `HOZO_A2UI_CATALOG_ID` to `urn:hozo:a2ui:ui:v2` and `HOZO_A2UI_CHARTS_CATALOG_ID` to `urn:hozo:a2ui:ui+charts:v2` ([#3321](https://github.com/iray-tno/hozo/issues/3321), RFC 028).
+  
+  How to migrate from `urn:hozo:a2ui:ui:v1`:
+  - Update agent prompts and surface `catalogId` to `HOZO_A2UI_CATALOG_ID` (`urn:hozo:a2ui:ui:v2`, or `urn:hozo:a2ui:ui+charts:v2` with charts) and re-export the schema via `npx @hozo/cli spec a2ui --format json`.
+  - Replace removed duplicate components with A2UI Basic Catalog equivalents: `Stack` → `Row` / `Column` / `List`, `Separator` → `Divider`, `TextArea` → `TextField` (`variant: "longText"`), `MultiSelect` → `ChoicePicker` (`variant: "multipleSelection"`), `RadioGroup` → `ChoicePicker` (`variant: "mutuallyExclusive"`).
+  - Update props on the 9 Basic-aligned components (`Text`, `Card`, `Tabs`, `Modal`, `Button`, `TextField`, `CheckBox`, `Slider`, `DateTimeInput`) to match A2UI Basic Catalog schemas (e.g., `Card.child`, `Button.child` + `variant` + `@checks`, `Tabs.tabs[].title`, `DateTimeInput.enableDate`/`enableTime`, Basic `formatString` `${/path}` syntax).
+  - `@hozo/svg` is now a direct dependency of `@hozo/a2ui` (install `react-native-svg` on React Native) so Basic `Icon` renders out of the box; use `createHozoUiCatalog(options)` or `createHozoChartsCatalog(options)` to pass locale, icons, link handlers, or opt-in `@hozo/a2ui/basic/media`.
+
+### Patch Changes
+
+- Updated dependencies [[`153c557`](https://github.com/iray-tno/hozo/commit/153c557ede58f5949f33980c18f5637017fae844), [`ef466a6`](https://github.com/iray-tno/hozo/commit/ef466a6cbbc7036b6951935af4ae92c8444cce86), [`a36d2d0`](https://github.com/iray-tno/hozo/commit/a36d2d00189ca0f16eed165b93de977cdba32c87)]:
+  - @hozo/charts@0.14.0
+  - @hozo/ui@0.14.0
+  - @hozo/svg@0.14.0
+  - @hozo/core@0.14.0
+  - @hozo/media@0.14.0
+
 ## 0.13.0
 
 ### Minor Changes

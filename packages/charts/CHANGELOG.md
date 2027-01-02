@@ -1,5 +1,19 @@
 # @hozo/charts
 
+## 0.14.0
+
+### Minor Changes
+
+- [#3344](https://github.com/iray-tno/hozo/pull/3344) [`153c557`](https://github.com/iray-tno/hozo/commit/153c557ede58f5949f33980c18f5637017fae844) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `CandlestickChart`: an open, high, low and close per row, drawn hollow when the close is higher and filled when it is lower, so direction does not depend on colour. Put a `BarChart` of the volume under it in a `ChartSync` to show one day in both. A row without all four prices, or whose high and low do not contain the open and close, is not drawn, and the table and summary say so.
+
+### Patch Changes
+
+- Updated dependencies [[`ef466a6`](https://github.com/iray-tno/hozo/commit/ef466a6cbbc7036b6951935af4ae92c8444cce86)]:
+  - @hozo/svg@0.14.0
+  - @hozo/behaviors@0.14.0
+  - @hozo/engine@0.14.0
+  - @hozo/semantics@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes

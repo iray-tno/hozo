@@ -1,5 +1,18 @@
 # @hozo/three
 
+## 0.14.0
+
+### Patch Changes
+
+- [#3337](https://github.com/iray-tno/hozo/pull/3337) [`7214fea`](https://github.com/iray-tno/hozo/commit/7214fea331d6b70f87b79d8fbe43c0f6426d2691) Thanks [@iray-tno](https://github.com/iray-tno)! - Draw again after the browser restores a lost WebGL context. `@hozo/three/webgl` and `@hozo/three/r3f` stayed blank under `frameloop="demand"`, and `@hozo/three/webgpu` on its WebGL 2 backend stayed blank for good. The last one replaces its renderer, so `onCreated` runs again.
+
+- [#3337](https://github.com/iray-tno/hozo/pull/3337) [`7214fea`](https://github.com/iray-tno/hozo/commit/7214fea331d6b70f87b79d8fbe43c0f6426d2691) Thanks [@iray-tno](https://github.com/iray-tno)! - Draw `@hozo/three/webgpu` under React's `StrictMode` in a browser without WebGPU. In development, where `StrictMode` mounts twice, the first mount's renderer took the canvas's WebGL context with it and the surface stayed blank.
+
+- [#3338](https://github.com/iray-tno/hozo/pull/3338) [`8762340`](https://github.com/iray-tno/hozo/commit/87623406d3593d8c8c482be6bda7402a53fd4888) Thanks [@iray-tno](https://github.com/iray-tno)! - `@hozo/three/webgpu` draws again after the browser loses the WebGPU device, for example when the GPU process restarts. It stayed blank for good. The surface replaces the renderer, so `onCreated` runs again.
+- Updated dependencies []:
+  - @hozo/canvas@0.14.0
+  - @hozo/engine@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes
