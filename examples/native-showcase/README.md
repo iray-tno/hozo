@@ -28,7 +28,7 @@ the toggles. Existing `06-preferences` / failure captures and syslog accompany
 the trace. This is diagnostic evidence, not a claim that the flake is fixed
 or that it distinguishes a dropped gesture from an app callback failure.
 
-**SVG / Shared filters / Filters** uses the same five filter scenes as Web
+**SVG / Filters / Filters** uses the same five filter scenes as Web
 Storybook, with an on/off toggle. Metro resolves `react-native-svg` from this
 host so workspace library peers do not select another version. The shared
 [browser pixel checks](../showcase/README.md#svg-filters) are not evidence of
@@ -311,9 +311,9 @@ For maintainers, fixed Android key setup and failure recovery are in
   fails until its story is in that group's file in `src/ui-docs`.
 - **Diagnostics**: screens the device checks open: state checks, overlays that
   start open, caught errors, pixel probes and timings. Last in the list.
-- **Primitives / Shared showcase**: buttons (including disabled controls),
+- **Primitives / Basics**: buttons (including disabled controls),
   typography and an editable form. Storybook Controls can change `disabled`.
-- **Patterns / Shared showcase**: checkbox/switch preferences, controlled tabs
+- **Patterns / Basics**: checkbox/switch preferences, controlled tabs
   with an unavailable section, and a confirmation dialog (closed/open states).
   These bodies are also in Web Storybook's shared showcase. Android smoke
   checks preference changes, disabled selection, tab content, dialog Back

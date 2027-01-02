@@ -211,7 +211,7 @@ export async function exerciseAudioOutput(driver, evidence, file, output, { slee
     await driver.tap('Play audio probe')
     await driver.waitFor('Audio probe: ready; playing; muted=false')
     await capture('remounted', true)
-    await driver.story('primitives-shared-showcase--buttons', 'Add one')
+    await driver.story('primitives-basics--buttons', 'Add one')
     await driver.tap('Add one')
     await driver.waitFor('Pressed 1 times')
     result.passed = true

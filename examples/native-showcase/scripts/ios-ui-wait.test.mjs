@@ -36,7 +36,7 @@ function schedule(trees, extra = {}) {
 test('full smoke exercises cold-start Buttons without a redundant deep link', () => {
   const driver = readFileSync(new URL('./ios-smoke.mjs', import.meta.url), 'utf8')
   const startup = readFileSync(new URL('../.rnstorybook/index.tsx', import.meta.url), 'utf8')
-  assert.match(startup, /initialSelection: 'primitives-shared-showcase--buttons'/)
+  assert.match(startup, /initialSelection: 'primitives-basics--buttons'/)
   const initialCounter = driver.slice(
     driver.indexOf("    if (evidence.scenario === 'full') {"),
     driver.indexOf("record('counter increments and resets')"),

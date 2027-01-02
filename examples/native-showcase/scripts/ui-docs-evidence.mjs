@@ -201,8 +201,8 @@ export async function exerciseUiDocs(
     await checkDevice()
   }
   const visit = async (page) => {
-    const ready = `UI docs ${page}`
-    const failed = `UI docs ${page} failed`
+    const ready = `${page} demo`
+    const failed = `${page} demo failed`
     try {
       requireDevice()
       device.open(uiDocStoryId(page))

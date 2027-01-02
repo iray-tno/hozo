@@ -15,7 +15,7 @@ import type { Meta, StoryObj } from '@storybook/react-native'
 import { ScrollView } from 'react-native'
 
 const meta = {
-  title: 'Patterns/Shared showcase',
+  title: 'Patterns/Basics',
   component: PreferencesDemo,
   decorators: [
     (Story) => (

@@ -82,7 +82,7 @@ scale. These are present-version captures, not historical before/after #886.
 ## SVG filters
 
 `SvgFiltersDemo` is shared by Web's **Showcase / Shared Web and Native / Svg Filters**
-and Native's **SVG / Shared filters / Filters**. Its toggle enables/disables the
+and Native's **SVG / Filters / Filters**. Its toggle enables/disables the
 same five scenes: grayscale, blur, drop shadow, a named-input shadow graph and
 screen blend. Each mounted gallery scopes its filter IDs independently.
 
