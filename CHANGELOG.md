@@ -1,5 +1,63 @@
 # Hozo changelog
 
+## 0.13.0
+
+Hozo 0.13.0 draws much more of a React Native screen the way the Web draws it: text and children that used to disappear, a caller's text classes, and the breakpoints and sizes of your own theme. `@hozo/ui` gains six larger components, including `DataGrid`, `CodeDiff` and `ImageAnnotator`.
+
+### Upgrading from 0.12
+
+- **Update every `@hozo/*` package together.** The manifests in the new packages hold an entry an older `@hozo/compiler` rejects, and the output of the new compiler needs the new `@hozo/core`, `@hozo/primitives` and `@hozo/patterns`.
+- **Breaking: `@hozo/migration-audit` is part of `@hozo/cli`, and three old commands are gone.** Use `hozo dry-fit` for `hozo-migration-audit`, `hozo manifest` for `hozo-manifest`, and `hozo links` for `hozo-links`; options, output files and JSON are the same. Install `@hozo/cli`, and remove `@hozo/migration-audit` from `package.json`. If you imported `measureRealApp`, `compareReports` or `runCli`, run `hozo dry-fit --format json` and read its report.
+- **Breaking: `useHozoMessage()` and `englishHozoMessage` take `HozoBaseMessageKey`.** This matters only if you keep a key in a variable typed `HozoMessageKey` and pass it to one of them.
+- **On React Native, wrap the app in `PortalProvider` from `@hozo/behaviors`.** With it, `Combobox`'s list floats over the page and toasts stand at the bottom of the screen. A `Modal` of your own needs one inside it. The Expo template has it in place.
+- **A theme that changes `--breakpoint-*` or `--container-*` now has its way.** `md:`, `container`, `max-w-md`, `@md:` and the like used Tailwind's own sizes, with no warning. Look over the layouts of a project that sets them.
+- **On React Native, text takes more of the classes passed to it.** A text class on a `Button`, `Checkbox`, `Switch`, `Alert` or a `View` of yours reaches every `Text` inside, and a caller's wins over the component's own. Where one was ignored, the colour can change.
+- **On React Native, `space-x-*` and `space-y-*` are the parent's `gap` where they can be.** A margin a child sets for itself is now added to the spacing instead of being replaced by it.
+
+### New components
+
+- `DataGrid` edits a table in place, with undo, and copy and paste with a spreadsheet. It keeps the cell you are in when rows are added or moved while you type.
+- `CodeDiff` shows a diff, unified or side by side.
+- `ImageAnnotator` puts pins and regions on an image.
+- `TraceWaterfall` draws the spans of a trace on a timeline.
+- `AudioWaveform` draws the peaks of a recording, with a playhead, a range and markers.
+- `ResourceScheduler` shows bookings by resource, where they overlap, and what is free.
+- All six work on the Web and React Native, and take their words from `HozoI18nProvider`. An app loads the English only of the components it draws.
+
+### React Native: text and children
+
+- `<Button>{label}</Button>` and `<View>{count}</View>` draw their text. So do several children side by side, a fragment, a number, and text that arrives through a spread, in `Alert`, `Checkbox`, `Switch`, `Menu`, `RadioGroup` and the others.
+- A component that spreads its props, `const Stack = (props) => <View {...props} className="space-y-2" />`, keeps its children and draws the `className` its caller passes.
+- A prop written after a spread wins: in `<Button {...rest} onPress={submit}>`, the `onPress` inside `rest` used to run.
+- `grid`, `space-*` and `divide-*` count what is inside a fragment.
+
+### React Native: components
+
+- `BottomSheet` and `Drawer` slide in over a scrim that fades, and leave the way they came. A `BottomSheet` with several stops can be dragged again.
+- `Combobox` opens with every option when its field is touched, and says when nothing matches, on the Web too.
+- `NativeSelect` shows its choices on Android in a sheet at the bottom of the screen.
+- A long `Menu` or `ContextMenu` scrolls, and `CommandPalette` stays above the keyboard.
+- A text field keeps its padding when it is focused on Android, `Carousel` keeps its dots in view, and `Drawer` shows no line along its edge.
+- An `Accordion` that animates no longer flickers, or opens to an empty box.
+- On Android, a `Map` with nothing left to fetch no longer stays blank, and a paused `Video` no longer loses its first frame after `seekTo`.
+- On Android with a hardware keyboard, Alt+Up and Alt+Down move a row of a `SortableList`, and Up and Down change a `Slider`, once you register the optional `@hozo/native`. See [its README](packages/native/README.md#focused-arrow-keys).
+- TalkBack says the new time when a step button of a `TimePicker` changes it.
+
+### Classes
+
+- A breakpoint or size your theme adds is compiled, such as `3xl:`, `max-w-page` and `@page:p-4`.
+- `max-w-prose` and sizes in `ch` are drawn on React Native, as an estimate from the font size. A hint says which width was used.
+- `flex-grow`, `flex-shrink-0`, `break-words` and the other older names Tailwind 4 still compiles are read. React Native dropped them without a word.
+- `cn('@md:p-4')` and `@container` in a string resolved at run time get their CSS on the Web.
+- On the Web, a class your theme does not define stays on the element when it is written in an expression, so your own CSS for it applies.
+
+### Tools
+
+- `hozo a11y-report` turns a saved `hozo dry-fit` or `hozo square` report into an accessibility review, with the WCAG questions a person still has to answer.
+- `@hozo/ui` warns in development when no Hozo build compiled it. It used to draw with no styles and no message.
+- `BarChart` of `@hozo/a2ui` can let the reader choose a bar and see its detail, and send the choice to the agent.
+- `Slider` takes `keyStep`, and `Checkbox` takes `ref` and `tabIndex`.
+
 ## 0.12.0
 
 In Hozo 0.12.0, a class you pass to an `@hozo/ui` component wins over the component's own look, on the Web and on React Native. `npm create hozo@latest` starts a new app, and controls stay visible in a Windows contrast theme. Public npm packages and Rust library crates still release together.
