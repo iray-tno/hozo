@@ -2,13 +2,17 @@
 // Button it has to line up with, and Button's own icons.
 
 import { View } from '@hozo/primitives'
-import { Icon, type IconNode } from '@hozo/svg'
-import { Button, IconButton } from '@hozo/ui'
+import { Button, IconButton, type IconNode } from '@hozo/ui'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 const PLUS: IconNode = [
   ['path', { d: 'M5 12h14' }],
   ['path', { d: 'M12 5v14' }],
+]
+
+const CROSS: IconNode = [
+  ['path', { d: 'M18 6 6 18' }],
+  ['path', { d: 'm6 6 12 12' }],
 ]
 
 const TONES = ['accent', 'neutral', 'quiet', 'danger'] as const
@@ -24,7 +28,7 @@ function Gallery() {
               accessibilityLabel={`Add, ${tone}`}
               tone={tone}
               size={size}
-              icon={<Icon icon={PLUS} />}
+              icon={PLUS}
             />
           ))}
           {TONES.map((tone) => (
@@ -34,32 +38,27 @@ function Gallery() {
               tone={tone}
               size={size}
               shape="round"
-              icon="×"
+              icon={CROSS}
             />
           ))}
-          <IconButton
-            accessibilityLabel="Add, disabled"
-            size={size}
-            disabled
-            icon={<Icon icon={PLUS} />}
-          />
+          <IconButton accessibilityLabel="Add, disabled" size={size} disabled icon={PLUS} />
           <Button size={size}>Beside</Button>
         </View>
       ))}
       {(['square', 'pill'] as const).map((shape) => (
         <View key={shape} className="flex-row flex-wrap items-center gap-2">
           {TONES.map((tone) => (
-            <Button key={tone} tone={tone} shape={shape} icon={<Icon icon={PLUS} />}>
+            <Button key={tone} tone={tone} shape={shape} icon={PLUS}>
               Add
             </Button>
           ))}
-          <Button shape={shape} size="sm" icon={<Icon icon={PLUS} />} iconPosition="end">
+          <Button shape={shape} size="sm" icon={PLUS} iconPosition="end">
             Add
           </Button>
-          <Button shape={shape} disabled icon={<Icon icon={PLUS} />}>
+          <Button shape={shape} disabled icon={PLUS}>
             Add
           </Button>
-          <Button shape={shape} tone="quiet" icon={<Icon icon={PLUS} />} iconPosition="top">
+          <Button shape={shape} tone="quiet" icon={PLUS} iconPosition="top">
             Add
           </Button>
         </View>

@@ -17,6 +17,8 @@ export {
   useRowSelection,
   useToast,
 } from '@hozo/patterns'
+// What `icon` takes, so that an application names it without `@hozo/svg`.
+export type { IconNode } from '@hozo/svg'
 export {
   HozoAccordion as Accordion,
   HozoAccordion,
@@ -85,6 +87,10 @@ export {
   type HozoButtonTone as ButtonTone,
   type HozoButtonTone,
 } from './button.tsx'
+export type {
+  HozoButtonIcon as ButtonIcon,
+  HozoButtonIcon,
+} from './button-icon.tsx'
 export {
   HozoCalendar as Calendar,
   HozoCalendar,

@@ -12,6 +12,8 @@ sidebar:
 pnpm add @hozo/ui
 ```
 
+React Native では、アイコンを描く `react-native-svg`（15.9.0 以降）もインストールし、アプリを再ビルドします。Expo では `npx expo install react-native-svg` を実行します。
+
 Hozo がデザイントークンを読み込むスタイルシートで、Tailwind の直後にテーマをインポートします。
 
 ```css

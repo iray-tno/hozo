@@ -42,21 +42,22 @@ primitive's and passes straight through. To submit a `Form`, use
 Pass the icon as `icon` and keep the text as the child:
 
 ```tsx
-<Button icon={<Icon icon={Save} />} onPress={save}>Save</Button>
-<Button icon={<Icon icon={ArrowRight} />} iconPosition="end" onPress={next}>Next</Button>
-<Button icon={<Icon icon={Home} />} iconPosition="top" tone="quiet" onPress={goHome}>Home</Button>
-<Button icon={<Icon icon={Save} />} shape="pill" onPress={save}>Save</Button>
+<Button icon={Save} onPress={save}>Save</Button>
+<Button icon={ArrowRight} iconPosition="end" onPress={next}>Next</Button>
+<Button icon={Home} iconPosition="top" tone="quiet" onPress={goHome}>Home</Button>
+<Button icon={Save} shape="pill" onPress={save}>Save</Button>
 ```
 
-- **Size and spacing** are set for you, for each `size`. An icon with a `size`
-  of its own keeps it.
+- **Size and spacing** are set for you, for each `size`. An element with a
+  `size` of its own keeps it.
 - **The colour** is the text's, also when the button is disabled.
 - **Screen readers** skip the icon and read the text.
 - **`shape="pill"`** has round ends, with the icon in the centre of one. With
   `iconPosition="top"` the corners stay square.
 
-`Icon` is from [`@hozo/svg`](../../graphics-and-media/svg/); any element works.
-For an icon with no text, use [`IconButton`](../icon-button/).
+`icon` takes an icon's data: `Save` above is `import { Save } from 'lucide'`, and
+any data of that shape works. For another kind of picture, pass an element. For
+an icon with no text, use [`IconButton`](../icon-button/).
 
 ## No `title`
 
