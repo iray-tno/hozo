@@ -311,6 +311,8 @@ A month grid to choose a day or a range from.
 | `autoFocus?` | `boolean` | — | Put DOM focus on the focused day as soon as the grid mounts. |
 | `previousMonthLabel?` | `string` | — | The chrome's words, because Hozo does not own a message catalogue. |
 | `nextMonthLabel?` | `string` | — |  |
+| `previousMonthIcon?` | `ReactNode` | — | What the two month buttons draw, hidden from readers, who have the labels. |
+| `nextMonthIcon?` | `ReactNode` | — |  |
 | `todayLabel?` | `string` | — | Carried and ignored, like `autoFocus` is on the Native half. |
 | `renderDay?` | `(day: CalendarDay) => ReactNode` | — |  |
 | `rangeStartLabel?` | `string` | — | The words the ends are announced with, on top of their dates. |
@@ -591,6 +593,7 @@ A button that opens a calendar to choose a day.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
+| `icon?` | `false \| ButtonIcon` | — | On the button, before the date: a calendar. |
 | `accessibilityLabel?` | `string` | — | Names the button when the caller wants something other than its text. |
 | `value?` | `CalendarDate` | — |  |
 | `onChange?` | `(date: CalendarDate) => void` | — |  |
@@ -605,6 +608,8 @@ A button that opens a calendar to choose a day.
 | `weeks?` | `number` | — |  |
 | `previousMonthLabel?` | `string` | — |  |
 | `nextMonthLabel?` | `string` | — |  |
+| `previousMonthIcon?` | `ReactNode` | — | What the Calendar's two month buttons draw; see `Calendar`. |
+| `nextMonthIcon?` | `ReactNode` | — |  |
 | `todayLabel?` | `string` | — | The word that marks today on Native; see `Calendar`. |
 | `renderDay?` | `(day: CalendarDay) => ReactNode` | — |  |
 | `placeholder?` | `string` | — | What the button says before a value is chosen. |
@@ -626,6 +631,7 @@ A button that opens a calendar to choose a start and an end day.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
+| `icon?` | `false \| ButtonIcon` | — | On the button, before the date: a calendar. |
 | `accessibilityLabel?` | `string` | — | Names the button when the caller wants something other than its text. |
 | `value?` | `CalendarRange` | — |  |
 | `onChange?` | `(range: CalendarRange) => void` | — |  |
@@ -640,6 +646,8 @@ A button that opens a calendar to choose a start and an end day.
 | `weeks?` | `number` | — |  |
 | `previousMonthLabel?` | `string` | — |  |
 | `nextMonthLabel?` | `string` | — |  |
+| `previousMonthIcon?` | `ReactNode` | — | What the Calendar's two month buttons draw; see `Calendar`. |
+| `nextMonthIcon?` | `ReactNode` | — |  |
 | `todayLabel?` | `string` | — | The word that marks today on Native; see `Calendar`. |
 | `renderDay?` | `(day: CalendarDay) => ReactNode` | — |  |
 | `rangeStartLabel?` | `string` | — | What the two ends of the range are called; see `Calendar`. |
@@ -664,6 +672,7 @@ A button that opens a calendar and a clock to choose a day and a time.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
+| `icon?` | `false \| ButtonIcon` | — | On the button, before the date: a calendar. |
 | `accessibilityLabel?` | `string` | — | Names the button when the caller wants something other than its text. |
 | `children?` | `(time: DateTimeHalf) => ReactNode` | — | The time half. |
 | `value?` | `CalendarDateTime` | — |  |
@@ -679,6 +688,8 @@ A button that opens a calendar and a clock to choose a day and a time.
 | `weeks?` | `number` | — |  |
 | `previousMonthLabel?` | `string` | — |  |
 | `nextMonthLabel?` | `string` | — |  |
+| `previousMonthIcon?` | `ReactNode` | — | What the Calendar's two month buttons draw; see `Calendar`. |
+| `nextMonthIcon?` | `ReactNode` | — |  |
 | `todayLabel?` | `string` | — | The word that marks today on Native; see `Calendar`. |
 | `renderDay?` | `(day: CalendarDay) => ReactNode` | — |  |
 | `placeholder?` | `string` | — | What the button says before a value is chosen. |
@@ -1212,6 +1223,7 @@ A search field with a clear button.
 | `defaultValue?` | `string` | `''` |  |
 | `onValueChange?` | `(value: string) => void` | — |  |
 | `onSearch?` | `(value: string) => void` | — | Enter, or the keyboard's search key. |
+| `icon?` | `false \| ButtonIcon` | — | At the start of the field: a magnifier. |
 | `children?` | `ReactNode` | — |  |
 | `placeholder?` | `string` | — |  |
 | `disabled?` | `boolean` | — |  |
@@ -1628,6 +1640,8 @@ A field for an hour and a minute.
 | `periodLabels?` | `{ am: string; pm: string; }` | — | The period markers, which `Intl` would supply if it could be asked. |
 | `increaseLabel?` | `string` | — | What the arrows are called. |
 | `decreaseLabel?` | `string` | — |  |
+| `increaseIcon?` | `ReactNode` | — | What the arrows draw, hidden from readers. |
+| `decreaseIcon?` | `ReactNode` | — |  |
 | `emptyLabel?` | `string` | — | What a field shows before anything is chosen. |
 
 Styling slots: `className`

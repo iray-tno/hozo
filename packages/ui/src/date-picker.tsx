@@ -20,24 +20,41 @@
 
 import { DatePicker as DatePickerPattern, type DatePickerProps } from '@hozo/form'
 
+import { type HozoButtonIcon, sizedIcon } from './button-icon.tsx'
 import { renderCalendarDay } from './calendar-day.tsx'
 import { CALENDAR } from './calendar-look.ts'
+import { BackMark, CALENDAR_ICON, ForwardMark } from './marks.tsx'
 
-export type HozoDatePickerProps = Omit<
-  DatePickerProps,
-  | 'triggerClassName'
-  | 'dialogClassName'
-  | 'calendarClassName'
-  | 'headerClassName'
-  | 'monthButtonClassName'
-  | 'gridClassName'
-  | 'dayClassName'
->
+export interface HozoDatePickerProps
+  extends Omit<
+    DatePickerProps,
+    | 'triggerClassName'
+    | 'dialogClassName'
+    | 'calendarClassName'
+    | 'headerClassName'
+    | 'monthButtonClassName'
+    | 'gridClassName'
+    | 'dayClassName'
+    | 'icon'
+  > {
+  /** On the button, before the date: a calendar. Another one, or `false` for none. */
+  icon?: HozoButtonIcon | false | null
+}
 
-export function HozoDatePicker({ className, renderDay, ...rest }: HozoDatePickerProps) {
+export function HozoDatePicker({
+  className,
+  renderDay,
+  icon = CALENDAR_ICON,
+  previousMonthIcon = <BackMark />,
+  nextMonthIcon = <ForwardMark />,
+  ...rest
+}: HozoDatePickerProps) {
   return (
     <DatePickerPattern
       {...rest}
+      icon={icon ? sizedIcon(icon, 18) : undefined}
+      previousMonthIcon={previousMonthIcon}
+      nextMonthIcon={nextMonthIcon}
       className={className}
       triggerClassName={CALENDAR.trigger}
       dialogClassName={CALENDAR.panel}

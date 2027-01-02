@@ -11,6 +11,7 @@
  */
 
 import { cx, Pagination, type PaginationProps } from '@hozo/core'
+import { BackMark, ForwardMark } from './marks.tsx'
 
 export type HozoPaginationProps = PaginationProps
 
@@ -33,11 +34,15 @@ function StyledPagination({
   currentItemClassName,
   disabledItemClassName,
   ellipsisClassName,
+  previousIcon = <BackMark />,
+  nextIcon = <ForwardMark />,
   ...rest
 }: HozoPaginationProps) {
   return (
     <Pagination
       {...rest}
+      previousIcon={previousIcon}
+      nextIcon={nextIcon}
       // `cx`, which the compiler reads through, rather than a template: a
       // template assembles its value at run time, so the item list was
       // reported as unresolved in every build (#2509).

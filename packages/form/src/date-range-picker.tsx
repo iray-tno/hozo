@@ -57,6 +57,11 @@ export interface HozoDateRangePickerProps {
   dialogLabel?: string
   previousMonthLabel?: string
   nextMonthLabel?: string
+  /** What the Calendar's two month buttons draw; see `Calendar`. */
+  previousMonthIcon?: ReactNode
+  nextMonthIcon?: ReactNode
+  /** Drawn before the button's text, and hidden from readers. None by default. */
+  icon?: ReactNode
   /** The word that marks today on Native; see `Calendar`. */
   todayLabel?: string
   /** What the two ends of the range are called; see `Calendar`. */
@@ -115,6 +120,9 @@ export function HozoDateRangePicker({
   dialogLabel: dialogLabelProp,
   previousMonthLabel,
   nextMonthLabel,
+  previousMonthIcon,
+  nextMonthIcon,
+  icon,
   todayLabel,
   rangeStartLabel,
   rangeEndLabel,
@@ -184,6 +192,7 @@ export function HozoDateRangePicker({
         className={triggerClassName}
         onClick={() => change(!open)}
       >
+        {icon ? <span aria-hidden="true">{icon}</span> : null}
         {accessibilityLabel ? (
           <>
             <span id={`${id}-name`} hidden>
@@ -241,6 +250,8 @@ export function HozoDateRangePicker({
                     weeks={weeks}
                     previousMonthLabel={previousMonthLabel}
                     nextMonthLabel={nextMonthLabel}
+                    previousMonthIcon={previousMonthIcon}
+                    nextMonthIcon={nextMonthIcon}
                     todayLabel={todayLabel}
                     rangeStartLabel={rangeStartLabel}
                     rangeEndLabel={rangeEndLabel}

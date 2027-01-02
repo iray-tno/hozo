@@ -36,6 +36,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
+import { iconText } from './label-text.native.tsx'
 import { splitTextStyle } from './text-style.native.ts'
 import { type HozoToast, useToastState } from './toast-queue.ts'
 
@@ -197,13 +198,7 @@ function ToastItem({
         style={dismissBox}
         onPress={onDismiss}
       >
-        <Text
-          style={[text, dismissText]}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-        >
-          {dismissIcon}
-        </Text>
+        {iconText(dismissIcon, [text, dismissText])}
       </Pressable>
     </View>
   )

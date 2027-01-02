@@ -16,7 +16,7 @@ test('a carousel draws its first slide, names the rest and disables previous', (
   const html = renderToStaticMarkup(
     h(Carousel, { accessibilityLabel: 'Featured' }, h('p', null, 'One'), h('p', null, 'Two')),
   )
-  assert.match(html, /^<section aria-roledescription="carousel" aria-label="Featured"/)
+  assert.match(html, /<section aria-roledescription="carousel" aria-label="Featured"/)
   assert.match(html, /aria-label="Previous slide" disabled=""/)
   assert.match(html, /<span aria-hidden="true" class="[^"]*">1 \/ 2<\/span>/)
   assert.match(

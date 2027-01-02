@@ -56,7 +56,7 @@ export async function buildNativeCatalogHarness() {
     'packages/a2ui/src/basic-images.tsx',
     'packages/a2ui/src/basic-media.tsx',
     'packages/ui/src/chip.tsx',
-    'packages/ui/src/cross.tsx',
+    'packages/ui/src/marks.tsx',
     'packages/a2ui/src/charts-catalog.tsx',
   ]) {
     cache.scanFile(rel, readFileSync(path.join(repoRoot, rel), 'utf8'), 1)

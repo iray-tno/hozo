@@ -13,7 +13,6 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
-
 import { dayLabel, dayNumber, monthLabel, weekdayLabels } from './calendar-format.ts'
 import {
   addMonths,
@@ -33,6 +32,7 @@ import {
   firstDayOfWeek as weekStartFor,
 } from './calendar-rules.ts'
 import { nonControlClassFacts } from './class-facts.native.ts'
+import { ControlIcon } from './control-icon.native.tsx'
 import {
   type CalendarDayClassFacts,
   calendarDayClassConstants,
@@ -158,6 +158,13 @@ interface Shared {
    */
   previousMonthLabel?: string
   nextMonthLabel?: string
+  /**
+   * What the two month buttons draw, hidden from readers, who have the labels.
+   * `‹` and `›` by default. They point back and forward, so a drawn one turns
+   * round where the reading does.
+   */
+  previousMonthIcon?: ReactNode
+  nextMonthIcon?: ReactNode
   /**
    * The word that marks today, because nothing else can.
    *
@@ -397,7 +404,8 @@ function CalendarMonthButton({
   onPress,
 }: {
   label: string
-  children: string
+  /** The icon. */
+  children: ReactNode
   disabled: boolean
   className?: string
   hozoMonthButtonStyle?: (state: FormButtonClassFacts) => StyleProp<ViewStyle | TextStyle>
@@ -450,7 +458,7 @@ function CalendarMonthButton({
       onPointerDown={handlers.pointerDown}
       onKeyDown={handlers.keyDown}
     >
-      <Text style={[inheritedText, text as TextStyle]}>{children}</Text>
+      <ControlIcon style={[inheritedText, text as TextStyle]}>{children}</ControlIcon>
     </Pressable>
   )
 }
@@ -500,6 +508,8 @@ export function HozoCalendar(props: HozoCalendarProps) {
     accessibilityLabel,
     previousMonthLabel: previousMonthLabelProp,
     nextMonthLabel: nextMonthLabelProp,
+    previousMonthIcon = '‹',
+    nextMonthIcon = '›',
     todayLabel: todayLabelProp,
     renderDay,
   } = props
@@ -607,7 +617,7 @@ export function HozoCalendar(props: HozoCalendarProps) {
           inheritedText={[hozoInheritedTextStyle, rootText as TextStyle, headerText as TextStyle]}
           onPress={() => page(-1)}
         >
-          {'‹'}
+          {previousMonthIcon}
         </CalendarMonthButton>
         {/*
           `accessibilityLiveRegion` so Android announces the month when the
@@ -630,7 +640,7 @@ export function HozoCalendar(props: HozoCalendarProps) {
           inheritedText={[hozoInheritedTextStyle, rootText as TextStyle, headerText as TextStyle]}
           onPress={() => page(1)}
         >
-          {'›'}
+          {nextMonthIcon}
         </CalendarMonthButton>
       </View>
       {/* One box owns the table's classes. Repeating them on each week

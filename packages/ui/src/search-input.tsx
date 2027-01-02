@@ -1,5 +1,5 @@
 /**
- * A search field with a clear button (#2931).
+ * A search field with a magnifier and a clear button (#2931).
  *
  * `role="searchbox"` on a text field rather than `type="search"`: a reader
  * hears the same thing, and the browser adds no clear button of its own beside
@@ -9,12 +9,18 @@
  * also close a dialog around the field; with nothing to clear, it does.
  */
 
-import { hozoBaseMessages, useHozoI18n } from '@hozo/core'
+import { hozoBaseMessages, useHozoI18n, View } from '@hozo/core'
 import { hozoFieldButtonProps, hozoFieldKey, useJoinedRef } from '@hozo/form'
 import { useRef, useState } from 'react'
-import { HozoButton as Button } from './button.tsx'
+import { type HozoButtonIcon, sizedIcon } from './button-icon.tsx'
+import { HozoIconButton as IconButton } from './icon-button.tsx'
 import { type HozoInputProps, HozoInput as Input } from './input.tsx'
-import { InputGroupBox, HozoInputGroupEnd as InputGroupEnd } from './input-group.tsx'
+import {
+  InputGroupBox,
+  HozoInputGroupEnd as InputGroupEnd,
+  HozoInputGroupStart as InputGroupStart,
+} from './input-group.tsx'
+import { CLOSE, SEARCH } from './marks.tsx'
 
 export interface HozoSearchInputProps
   extends Omit<
@@ -33,6 +39,11 @@ export interface HozoSearchInputProps
   onValueChange?: (value: string) => void
   /** Enter, or the keyboard's search key. Not the Enter an IME takes. */
   onSearch?: (value: string) => void
+  /**
+   * At the start of the field: a magnifier. Another one, or `false` for none.
+   * Hidden from readers.
+   */
+  icon?: HozoButtonIcon | false | null
   /** Added to the box: its width, its margin. */
   className?: string
 }
@@ -43,6 +54,7 @@ export function HozoSearchInput({
   defaultValue = '',
   onValueChange,
   onSearch,
+  icon = SEARCH,
   className,
   disabled,
   accessibilityLabel,
@@ -75,6 +87,11 @@ export function HozoSearchInput({
     // As tall as with its button, so the first letter typed does not move what is
     // below.
     <InputGroupBox tall className={className}>
+      {icon ? (
+        <InputGroupStart className="text-hozo-text-muted">
+          <View aria-hidden>{sizedIcon(icon, 18)}</View>
+        </InputGroupStart>
+      ) : null}
       <Input
         inputMode="search"
         returnKeyType="search"
@@ -98,19 +115,18 @@ export function HozoSearchInput({
       />
       {text === '' || disabled ? null : (
         <InputGroupEnd>
-          <Button
+          <IconButton
             {...hozoFieldButtonProps}
             tone="quiet"
             size="sm"
             accessibilityLabel={clearName}
+            icon={CLOSE}
             onPress={() => {
               change('')
               // The button goes away with the text, and focus with it.
               field.current?.focus()
             }}
-          >
-            {clearWord}
-          </Button>
+          />
         </InputGroupEnd>
       )}
     </InputGroupBox>

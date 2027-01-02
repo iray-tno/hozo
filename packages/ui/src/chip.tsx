@@ -18,7 +18,7 @@
  */
 
 import { Chip, type ChipProps, cx } from '@hozo/core'
-import { Cross } from './cross.tsx'
+import { CloseMark } from './marks.tsx'
 
 export type HozoChipProps = ChipProps
 
@@ -52,7 +52,7 @@ function StyledChip({ className, removeClassName, removeIcon, ...rest }: HozoChi
   return (
     <Chip
       {...rest}
-      removeIcon={removeIcon ?? <Cross disabled={rest.disabled} />}
+      removeIcon={removeIcon ?? <CloseMark />}
       className={cx(chip, row, className)}
       removeClassName={cx(remove, removeClassName)}
     />

@@ -29,6 +29,7 @@
 import { Badge, cx } from '@hozo/core'
 import { type AlertAction, Alert as AlertPattern } from '@hozo/patterns'
 import type { ReactNode } from 'react'
+import { CloseMark } from './marks.tsx'
 
 export type HozoStatusTone = 'neutral' | 'accent' | 'danger'
 
@@ -142,6 +143,7 @@ export function HozoAlert({
       title={title}
       action={action}
       onDismiss={onDismiss}
+      dismissIcon={<CloseMark />}
       // In place for the compiler, as the badge's: it also hands the text styles
       // here to a `Text` a caller puts inside (see `text_forwarding.rs`).
       className={cx(

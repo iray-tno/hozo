@@ -23,12 +23,14 @@ import source from '../../../../examples/ui/SearchInputDemo.tsx?raw'
   typing. **`onSearch`** is called on Enter, or on the search key of a phone's
   keyboard. The Enter that accepts a Japanese, Chinese or Korean conversion
   does not search.
-- **Clear appears once there is text.** It empties the field and leaves the
+- **The × appears once there is text.** It empties the field and leaves the
   focus in it.
 - **Escape clears too.** In a dialog, the first Escape clears the search and
   the next one closes the dialog.
 - **Name it.** `accessibilityLabel` names the field, and the clear button with
   it: "Clear Search projects". A placeholder is not a name.
+- **`icon`** replaces the magnifier, as on a [`Button`](../button/), and
+  `icon={false}` removes it. A screen reader does not hear it.
 
 It does not show results. For a list to choose from, use
 [`Combobox`](../combobox/).

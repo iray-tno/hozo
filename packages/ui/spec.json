@@ -939,6 +939,19 @@
           "kind": "prop"
         },
         {
+          "name": "previousMonthIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What the two month buttons draw, hidden from readers, who have the labels.",
+          "kind": "prop"
+        },
+        {
+          "name": "nextMonthIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
           "name": "todayLabel",
           "optional": true,
           "type": "string",
@@ -2147,6 +2160,13 @@
       "summary": "A button that opens a calendar to choose a day.",
       "props": [
         {
+          "name": "icon",
+          "optional": true,
+          "type": "false | ButtonIcon",
+          "description": "On the button, before the date: a calendar.",
+          "kind": "prop"
+        },
+        {
           "name": "accessibilityLabel",
           "optional": true,
           "type": "string",
@@ -2244,6 +2264,19 @@
           "kind": "prop"
         },
         {
+          "name": "previousMonthIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What the Calendar's two month buttons draw; see `Calendar`.",
+          "kind": "prop"
+        },
+        {
+          "name": "nextMonthIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
           "name": "todayLabel",
           "optional": true,
           "type": "string",
@@ -2317,6 +2350,13 @@
       "sourceFile": "src/date-range-picker.tsx",
       "summary": "A button that opens a calendar to choose a start and an end day.",
       "props": [
+        {
+          "name": "icon",
+          "optional": true,
+          "type": "false | ButtonIcon",
+          "description": "On the button, before the date: a calendar.",
+          "kind": "prop"
+        },
         {
           "name": "accessibilityLabel",
           "optional": true,
@@ -2415,6 +2455,19 @@
           "kind": "prop"
         },
         {
+          "name": "previousMonthIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What the Calendar's two month buttons draw; see `Calendar`.",
+          "kind": "prop"
+        },
+        {
+          "name": "nextMonthIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
           "name": "todayLabel",
           "optional": true,
           "type": "string",
@@ -2508,6 +2561,13 @@
       "sourceFile": "src/date-time-picker.tsx",
       "summary": "A button that opens a calendar and a clock to choose a day and a time.",
       "props": [
+        {
+          "name": "icon",
+          "optional": true,
+          "type": "false | ButtonIcon",
+          "description": "On the button, before the date: a calendar.",
+          "kind": "prop"
+        },
         {
           "name": "accessibilityLabel",
           "optional": true,
@@ -2611,6 +2671,19 @@
           "name": "nextMonthLabel",
           "optional": true,
           "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "previousMonthIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What the Calendar's two month buttons draw; see `Calendar`.",
+          "kind": "prop"
+        },
+        {
+          "name": "nextMonthIcon",
+          "optional": true,
+          "type": "ReactNode",
           "kind": "prop"
         },
         {
@@ -4682,6 +4755,13 @@
           "kind": "event"
         },
         {
+          "name": "icon",
+          "optional": true,
+          "type": "false | ButtonIcon",
+          "description": "At the start of the field: a magnifier.",
+          "kind": "prop"
+        },
+        {
           "name": "children",
           "optional": true,
           "type": "ReactNode",
@@ -6208,6 +6288,19 @@
           "name": "decreaseLabel",
           "optional": true,
           "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "increaseIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What the arrows draw, hidden from readers.",
+          "kind": "prop"
+        },
+        {
+          "name": "decreaseIcon",
+          "optional": true,
+          "type": "ReactNode",
           "kind": "prop"
         },
         {

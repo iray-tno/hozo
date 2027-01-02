@@ -7,6 +7,7 @@ export const hozoBaseMessages = {
   'hozo.alert.dismiss': 'Dismiss',
   'hozo.alert.dismissNamed': 'Dismiss: {title}',
   'hozo.alertDialog.cancel': 'Cancel',
+  // `show` and `hide` are for a button with words. `@hozo/ui` draws an eye.
   'hozo.passwordInput.show': 'Show',
   'hozo.passwordInput.showLabel': 'Show password',
   'hozo.passwordInput.hide': 'Hide',

@@ -82,6 +82,11 @@ const PATTERN_FILES: Record<string, string> = {
   SortableTarget: 'sortable-target',
 }
 const FORM_FILES: Record<string, string> = {
+  Calendar: 'calendar',
+  DatePicker: 'date-picker',
+  DateRangePicker: 'date-range-picker',
+  DateTimePicker: 'date-time-picker',
+  TimePicker: 'time-picker',
   FileDropzone: 'file-dropzone',
   SubmitButton: 'submit-button',
 }
@@ -232,6 +237,28 @@ const CASES: Record<string, () => unknown> = {
     react.createElement(patterns.Pagination, { pageCount: 3, defaultPage: 2, previousIcon: LABEL }),
   'patterns/pagination:nextIcon': () =>
     react.createElement(patterns.Pagination, { pageCount: 3, defaultPage: 2, nextIcon: LABEL }),
+  'form/calendar:previousMonthIcon': () =>
+    react.createElement(form.Calendar, { previousMonthIcon: LABEL }),
+  'form/calendar:nextMonthIcon': () => react.createElement(form.Calendar, { nextMonthIcon: LABEL }),
+  'form/date-picker:previousMonthIcon': () =>
+    react.createElement(form.DatePicker, { defaultOpen: true, previousMonthIcon: LABEL }),
+  'form/date-picker:nextMonthIcon': () =>
+    react.createElement(form.DatePicker, { defaultOpen: true, nextMonthIcon: LABEL }),
+  'form/date-picker:icon': () => react.createElement(form.DatePicker, { icon: LABEL }),
+  'form/date-range-picker:previousMonthIcon': () =>
+    react.createElement(form.DateRangePicker, { defaultOpen: true, previousMonthIcon: LABEL }),
+  'form/date-range-picker:nextMonthIcon': () =>
+    react.createElement(form.DateRangePicker, { defaultOpen: true, nextMonthIcon: LABEL }),
+  'form/date-range-picker:icon': () => react.createElement(form.DateRangePicker, { icon: LABEL }),
+  'form/date-time-picker:previousMonthIcon': () =>
+    react.createElement(form.DateTimePicker, { defaultOpen: true, previousMonthIcon: LABEL }),
+  'form/date-time-picker:nextMonthIcon': () =>
+    react.createElement(form.DateTimePicker, { defaultOpen: true, nextMonthIcon: LABEL }),
+  'form/date-time-picker:icon': () => react.createElement(form.DateTimePicker, { icon: LABEL }),
+  'form/time-picker:increaseIcon': () =>
+    react.createElement(form.TimePicker, { increaseIcon: LABEL }),
+  'form/time-picker:decreaseIcon': () =>
+    react.createElement(form.TimePicker, { decreaseIcon: LABEL }),
   'form/file-dropzone:children': () =>
     react.createElement(form.FileDropzone, { accessibilityLabel: 'Files' }, LABEL),
   'form/submit-button:children': () => react.createElement(form.SubmitButton, null, LABEL),
@@ -258,6 +285,9 @@ const EXCUSED = new Map([
   ['form/form:children', 'A form holds fields, not text; it is a box around controls.'],
   ['form/input-group:children', 'A box around a field and its ends, not text.'],
   ['form/native-select:children', 'The presenter provider: context, not a box.'],
+  ['form/calendar:children', 'An internal parameter of the month button, given its icon.'],
+  ['form/control-icon:children', 'The shared icon; each control that hands it one is a case.'],
+  ['form/picker-button:icon', 'The shared button; each picker that hands it one is a case.'],
   ['form/calendar:content', 'An internal day cell given text the calendar formats itself.'],
   ['form/field:label', 'Field wraps label, description and error in Text; see field tests.'],
   ['form/field:description', 'As label.'],

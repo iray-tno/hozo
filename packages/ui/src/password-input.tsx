@@ -11,9 +11,10 @@
 
 import { hozoBaseMessages, useHozoI18n } from '@hozo/core'
 import { hozoFieldButtonProps, useJoinedRef, usePasswordReveal } from '@hozo/form'
-import { HozoButton as Button } from './button.tsx'
+import { HozoIconButton as IconButton } from './icon-button.tsx'
 import { type HozoInputProps, HozoInput as Input } from './input.tsx'
 import { HozoInputGroup as InputGroup, HozoInputGroupEnd as InputGroupEnd } from './input-group.tsx'
+import { EYE, EYE_OFF } from './marks.tsx'
 
 export interface HozoPasswordInputProps
   extends Omit<HozoInputProps, 'multiline' | 'secureTextEntry' | 'className'> {
@@ -29,13 +30,8 @@ export function HozoPasswordInput({
   ...rest
 }: HozoPasswordInputProps) {
   const { translate } = useHozoI18n()
-  const say = (
-    key:
-      | 'hozo.passwordInput.show'
-      | 'hozo.passwordInput.showLabel'
-      | 'hozo.passwordInput.hide'
-      | 'hozo.passwordInput.hideLabel',
-  ) => (translate ? translate(key, {}, hozoBaseMessages[key]) : hozoBaseMessages[key])
+  const say = (key: 'hozo.passwordInput.showLabel' | 'hozo.passwordInput.hideLabel') =>
+    translate ? translate(key, {}, hozoBaseMessages[key]) : hozoBaseMessages[key]
   const { field, shown, toggle } = usePasswordReveal()
   const joined = useJoinedRef(field, ref as never)
   const marker = { 'data-password-field': '' }
@@ -52,7 +48,7 @@ export function HozoPasswordInput({
         secureTextEntry={!shown}
       />
       <InputGroupEnd>
-        <Button
+        <IconButton
           {...hozoFieldButtonProps}
           tone="quiet"
           size="sm"
@@ -60,10 +56,10 @@ export function HozoPasswordInput({
           accessibilityLabel={say(
             shown ? 'hozo.passwordInput.hideLabel' : 'hozo.passwordInput.showLabel',
           )}
+          // What a press does, as the name says.
+          icon={shown ? EYE_OFF : EYE}
           onPress={toggle}
-        >
-          {say(shown ? 'hozo.passwordInput.hide' : 'hozo.passwordInput.show')}
-        </Button>
+        />
       </InputGroupEnd>
     </InputGroup>
   )

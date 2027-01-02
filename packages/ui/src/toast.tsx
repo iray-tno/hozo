@@ -14,6 +14,7 @@
 
 import { cx } from '@hozo/core'
 import { ToastViewport as ToastViewportPattern } from '@hozo/patterns'
+import { CloseMark } from './marks.tsx'
 
 export interface HozoToasterProps {
   /** The list's name. "Notifications" unless given. */
@@ -50,6 +51,7 @@ function StyledToaster({ accessibilityLabel, className }: HozoToasterProps) {
       messageClassName={message}
       actionClassName={action}
       dismissClassName={dismiss}
+      dismissIcon={<CloseMark />}
     />
   )
 }
