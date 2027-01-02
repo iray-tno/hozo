@@ -7,6 +7,7 @@ import { Modal, type StyleProp, Text, type TextStyle, View, type ViewStyle } fro
 import { labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { insetPadding } from './safe-area-padding.native.ts'
+import { PatternScrollContainer } from './scroll-container.native.tsx'
 import {
   type MenuItemSlotFacts,
   type MenuTriggerSlotFacts,
@@ -156,10 +157,13 @@ export function HozoMenu({
         <Pressable
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={{ flex: 1 }}
+          // Always something left of it to press, over the longest menu.
+          style={{ flex: 1, minHeight: insets.top + 48 }}
           onPress={() => setOpen(false)}
         />
-        <View
+        {/* Scrolls: a menu taller than the screen had items nothing could reach. */}
+        <PatternScrollContainer
+          enabled
           accessibilityViewIsModal
           accessibilityRole="menu"
           accessibilityLabel={accessibilityLabel}
@@ -202,7 +206,7 @@ export function HozoMenu({
             importantForAccessibility="no-hide-descendants"
             style={{ height: insets.bottom }}
           />
-        </View>
+        </PatternScrollContainer>
       </Modal>
     </View>
   )

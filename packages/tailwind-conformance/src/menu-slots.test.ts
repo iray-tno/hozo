@@ -96,7 +96,7 @@ function mount(mode: string, props) {
       )[0],
     menu: () =>
       tree.root.findAll(
-        (node) => node.type === 'View' && node.props.accessibilityRole === 'menu',
+        (node) => node.type === 'ScrollView' && node.props.accessibilityRole === 'menu',
       )[0],
     rows: () =>
       tree.root.findAll(
