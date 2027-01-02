@@ -1,0 +1,95 @@
+---
+title: "Use packages standalone"
+description: "Drop Hozo's charts, maps, WebView, SVG, 2D Canvas, or Three.js packages into an existing React or React Native app without rewriting your project."
+---
+
+import { StandalonePackageCards } from '../../../components/docs/DocsPathCards.tsx'
+
+You do not need to adopt Hozo across an entire app to use its building blocks.
+These six cross-platform packages work directly inside an existing React,
+Next.js, Vite, Expo, or React Native project — **with no Hozo compiler plugin
+required** — and use a single API across Web and Native with accessibility
+built in.
+
+If you later want build-time optimizations (such as Native `className`,
+zero-runtime SVG lowering, Tailwind paint classes on Canvas, automatic MapLibre
+worker bundling, or Metro bundle splitting), you can add the Hozo plugin to
+your existing bundler in one command without rewriting your other screens.
+
+## Pick a package
+
+<StandalonePackageCards locale="en" />
+
+## Without the compiler vs. adding the Hozo plugin
+
+Installing any of these packages pulls only runtime code (`@hozo/engine`, plus
+the optional platform peer you already use on Native). Files that do not import
+Hozo pass through the Hozo plugin untouched, so adding the plugin later never
+forces a full migration.
+
+| Package | Standalone (`pnpm add` only) | Adding the Hozo plugin (`@hozo/vite`, `@hozo/next`, `@hozo/metro`) |
+| --- | --- | --- |
+| [`@hozo/charts`](../graphics-and-media/charts/) | Full functionality on Web (browser SVG) and Native (`react-native-svg`); props-driven styling. | Splits barrel imports per chart on Metro to shrink Native bundles. |
+| [`@hozo/maps`](../graphics-and-media/maps/) | Works with `style` on Web (`maplibre-gl`) and Native (`@maplibre/maplibre-react-native`). On Web, call `setWorkerUrl` from `maplibre-gl` yourself. | `@hozo/vite` and `@hozo/next` emit and wire the MapLibre worker automatically; `@hozo/metro` compiles `className` on Native. |
+| [`@hozo/webview`](../graphics-and-media/webview/) | Works on Web (`<iframe>`) and Native (`react-native-webview`) with `style` (and ordinary CSS `className` on Web). | Compiles Tailwind `className` on Native via `@hozo/metro`. |
+| [`@hozo/svg`](../graphics-and-media/svg/) | Renders `Svg.*`, `Icon`, and filters through runtime components on Web and Native (`react-native-svg`; Skia for extended filters). | Lowers `Svg.*` to intrinsic `<svg>` elements on Web with zero wrapper, compiles Native `fill-*`/`stroke-*` classes, and skips the Skia filter entry on Metro when unused. |
+| [`@hozo/canvas`](../graphics-and-media/canvas/) | Renders retained 2D scenes and triangle meshes on Web Canvas 2D and Native Skia using paint props (`fill`, `stroke`, etc.). | Compiles Tailwind paint classes directly on shapes (`<Canvas.Rect className="fill-red-500" />`) on both platforms. |
+| [`@hozo/three`](../graphics-and-media/three/) | Full portable projection (`@hozo/three`), WebGL, WebGPU, and React Three Fiber entry points using standard `three` scenes and props. | Integrates outer `className` and Canvas optimizations alongside the rest of your build. |
+
+## Quick start in an existing app
+
+### 1. Install only the package you need
+
+No bundler changes, no Vite version constraint, and no `@hozo/core` required:
+
+```sh
+# Example: accessible cross-platform charts
+pnpm add @hozo/charts
+
+# On React Native / Expo, install the matching native peer once
+npx expo install react-native-svg
+```
+
+Each package guide lists the exact peer dependency (if any) for Web and React
+Native.
+
+### 2. Optional: add the compiler plugin without migrating your app
+
+When you want compiled `className` on Native, automatic MapLibre workers, or
+build-time SVG/Canvas optimizations, let the CLI wire your existing bundler:
+
+```sh
+npx @hozo/cli init           # preview the config changes first
+npx @hozo/cli init --write   # add the plugin for Vite, Next.js, Metro, Astro, or Storybook
+```
+
+Your existing React or React Native screens stay as they are — Hozo only
+transforms files that import from Hozo (or React Native files you explicitly
+adopt). See [Getting started](../getting-started/) for manual configuration per
+stack.
+
+## More standalone packages and CLI tools
+
+Beyond the six graphics and embedded-content packages above, a few specialized
+Hozo packages and CLI commands are also useful on their own:
+
+- **Video & Audio (`@hozo/media`)** — unified `<Video>` and `<Audio>` playback,
+  WebVTT captions, and accessible seek sliders over HTML media and
+  `expo-video`/`expo-audio` ([guide](../graphics-and-media/media/)).
+- **Headless accessibility (`@hozo/behaviors`)** — zero-dependency focus
+  scopes, roving focus, portals, dismissable layers, floating positioning, live
+  regions, and i18n adapters for Web and React Native ([reference](../reference/behaviors/)).
+- **Android TalkBack focus module (`@hozo/native`)** — optional native module
+  for reliable TalkBack focus restoration on React Native ([reference](../reference/native/)).
+- **Agent-driven UI core (`@hozo/a2ui`, `@hozo/a2ui/schemas`)** — DOM-free A2UI
+  v1.0 store, JSONL/SSE stream parsers, and Zod 4 schemas you can pair with
+  your own components or with `@hozo/ui` ([guide](../renderers/a2ui/)).
+- **Native OS widgets (`npx @hozo/cli widget`)** — compile declarative TSX
+  files into standalone SwiftUI (WidgetKit / Live Activities) and Android
+  Jetpack Glance source files with no JS runtime ([guide](../renderers/widgets/)).
+- **Read-only React Native audit (`npx @hozo/cli dry-fit .`)** — inspect an
+  existing React Native repository without installing anything in it
+  ([guide](../migration/migration-audit/)).
+
+For the full list of published packages and their stability levels, see
+[Packages](../reference/packages/).

@@ -13,7 +13,7 @@ import monthlyRevenueSource from '../../../../../examples/charts/MonthlyRevenue.
 
 ## インストールとグラフの描画
 
-React Native Web を含む既存の React 19 Web アプリでは、`@hozo/charts` だけを追加します。ビルド設定はそのまま使えます。ブラウザーの SVG で描画するため Hozo コンパイラ、`@hozo/core`、Tailwind CSS は不要です。
+React Native Web を含む既存の React 19 Web アプリでは、`@hozo/charts` だけを追加します。ビルド設定はそのまま使えます。ブラウザーの SVG で描画するため Hozo コンパイラ、`@hozo/core`、Tailwind CSS は不要です。React Native では任意で `@hozo/metro` を追加すると、使用するチャート単位の分割インポートでバンドルを削減できます（詳しくは[パッケージを単独で使う](../../standalone/)を参照してください）。
 
 ```sh
 pnpm add @hozo/charts

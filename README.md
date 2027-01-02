@@ -20,7 +20,7 @@ is compiled; only what it cannot read is left to a small runtime. Along the way
 it checks semantics and accessibility, and tells whoever runs it, a person or
 an agent, what to change.
 
-**[Documentation](https://iray-tno.github.io/hozo/docs/)** · [Website](https://iray-tno.github.io/hozo/) · [REPL](https://iray-tno.github.io/hozo/repl/) · [Storybook](https://iray-tno.github.io/hozo/storybook/) · [Conformance](https://iray-tno.github.io/hozo/conformance/) · [Releases](https://github.com/iray-tno/hozo/releases)
+**[Documentation](https://iray-tno.github.io/hozo/docs/)** · [Standalone packages](https://iray-tno.github.io/hozo/docs/standalone/) · [Website](https://iray-tno.github.io/hozo/) · [REPL](https://iray-tno.github.io/hozo/repl/) · [Storybook](https://iray-tno.github.io/hozo/storybook/) · [Conformance](https://iray-tno.github.io/hozo/conformance/) · [Releases](https://github.com/iray-tno/hozo/releases)
 
 ## What it does
 
@@ -64,7 +64,7 @@ Beyond the compiler and the primitives in `@hozo/core`:
   59 styled components shipped as source, so your build compiles them with
   your theme. The unstyled widgets they are built on are `@hozo/patterns`.
 - **[Graphics and embedded content](https://iray-tno.github.io/hozo/docs/graphics-and-media/)**:
-  charts, SVG, 2D Canvas, Three.js, video and audio, WebView and maps, as
+  charts, maps, WebView, SVG, 2D Canvas, Three.js, and video/audio, as
   separate packages for the Web and React Native. Each page says what its
   Native side needs and how far it goes.
 - **[Migration Audit](https://iray-tno.github.io/hozo/docs/migration/migration-audit/)**:
@@ -72,10 +72,31 @@ Beyond the compiler and the primitives in `@hozo/core`:
   app, for a person or for CI.
 - **[Agents and other renderers](https://iray-tno.github.io/hozo/docs/renderers/)**:
   render an agent's A2UI messages with `@hozo/ui` components on the Web and
-  React Native, or, experimentally, compile Hozo components for NitroUI.
+  React Native, compile declarative TSX to SwiftUI and Jetpack Glance widgets,
+  or, experimentally, target NitroUI.
 
-[Packages](https://iray-tno.github.io/hozo/docs/reference/packages/) lists
-every published package with its status.
+## Use packages standalone
+
+You do not need to adopt Hozo for an entire project to use its cross-platform
+packages. These six work directly in an existing React or React Native app
+with no Hozo compiler required:
+
+| Package | What it gives you on Web & React Native | Guide |
+| --- | --- | --- |
+| `@hozo/charts` | Accessible Bar, Line, Area, Scatter, Heatmap, Pie, Funnel, Treemap, and Sankey charts with keyboard exploration and data tables | [Charts](https://iray-tno.github.io/hozo/docs/graphics-and-media/charts/) |
+| `@hozo/maps` | Interactive MapLibre maps from one description, with a screen-reader-accessible place list *(experimental)* | [Maps](https://iray-tno.github.io/hozo/docs/graphics-and-media/maps/) |
+| `@hozo/webview` | Unified `<iframe>` / `react-native-webview` embedding with sandboxing and messaging | [WebView](https://iray-tno.github.io/hozo/docs/graphics-and-media/webview/) |
+| `@hozo/svg` | One `Svg` namespace, `Icon` primitive, and cross-platform SVG filters | [SVG](https://iray-tno.github.io/hozo/docs/graphics-and-media/svg/) |
+| `@hozo/canvas` | Declarative retained-mode 2D scenes on Canvas 2D and React Native Skia | [2D Canvas](https://iray-tno.github.io/hozo/docs/graphics-and-media/canvas/) |
+| `@hozo/three` | Portable 3D projection onto Canvas plus WebGL, WebGPU, and React Three Fiber entry points | [Three.js & 3D](https://iray-tno.github.io/hozo/docs/graphics-and-media/three/) |
+
+Add the Hozo plugin later (`npx @hozo/cli init --write`) to unlock optional
+build-time optimizations — automatic MapLibre workers, zero-runtime SVG
+lowering, Tailwind paint classes on Canvas, and Native `className` — without
+rewriting your existing screens. See
+[Use packages standalone](https://iray-tno.github.io/hozo/docs/standalone/)
+and [Packages](https://iray-tno.github.io/hozo/docs/reference/packages/) for
+the full list and stability levels.
 
 ## Try it
 

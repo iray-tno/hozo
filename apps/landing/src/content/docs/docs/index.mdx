@@ -4,77 +4,60 @@ description: "Write React Native components once; Hozo compiles them to semantic
 ---
 
 import CompiledExample from '../../../components/docs/CompiledExample.astro'
+import { DocsStartCards } from '../../../components/docs/DocsPathCards.tsx'
 import { Welcome } from '../../../examples/Welcome.tsx'
 import welcome from '../../../examples/Welcome.tsx?raw'
 
-Hozo is a compiler. You write components with React Native's vocabulary
-(`View`, `Text`, `Pressable`, and semantic primitives such as `Heading` and
-`Nav`) and Tailwind classes. The build turns them into semantic HTML, CSS and
-ARIA on the Web, and into React Native components and `StyleSheet` values on
-iOS and Android. What the build can read is compiled; only what it cannot read
-is left to a small runtime.
+Hozo is a Rust-compiled universal UI framework for React Native. You author
+components with React Native's vocabulary (`View`, `Text`, `Pressable`, plus
+semantic primitives such as `Heading`, `Section`, and `Nav`) and Tailwind
+classes. At build time, Hozo compiles them to semantic HTML, CSS, and ARIA on
+the Web, and to React Native components and `StyleSheet` values on iOS and
+Android — leaving only what cannot be known statically to a small runtime.
 
-Hozo is early (`0.x`). It is published and tested, and its APIs may still
-change in any minor release. [What Hozo does not do yet](./status/) is the
-honest list.
+Hozo is early (`0.x`). Every published package is tested in CI, and APIs may
+still change in a minor release. Read [What Hozo does not do yet](./status/)
+for the honest list of current limits.
 
 ## One component, both platforms
 
 This is the component from the README, rendered here by this site's own build.
-Under its source is what the compiler wrote for each platform:
+Expand the panels below to compare what the compiler writes for each platform:
 
 <CompiledExample source={welcome} file="Welcome.tsx">
   <Welcome />
 </CompiledExample>
 
-On the Web, a `<section>` with a name is a region landmark, the heading is an
-`<h2>`, and the classes are real CSS; no React Native for Web and no style
-runtime is involved. On iOS and Android the same source becomes `View` and
-`Text` with `StyleSheet` values.
+On the Web, a named `<Section>` becomes a `<section>` landmark, `<Heading>`
+becomes `<h2>`, and the classes compile to plain CSS — no React Native for Web
+and no style runtime. On iOS and Android, the same source becomes `View` and
+`Text` with precomputed `StyleSheet` values.
 
-## Where to start
+## Choose your path
 
-- **New to Hozo:** [the tutorial](./tutorial/) builds a small dashboard step by
-  step, and [its second part](./tutorial-native/) runs it on iOS and Android.
-- **Adding it to a project:** [Getting started](./getting-started/) picks the
-  page for your bundler or framework.
-- **Styling & layout:** [How styles are resolved](./guides/styles/),
-  [Tailwind CSS](./guides/tailwind/),
-  [Theming and dark mode](./guides/theming/),
-  [Theme gallery](./guides/theme-gallery/), and [StyleX](./guides/stylex/).
-- **Forms & UI patterns:** [Building a form](./guides/forms/),
-  [keeping a field above the keyboard](./guides/keyboard/),
-  [reorderable lists](./guides/reorderable-lists/), and
-  [error boundaries](./guides/error-boundaries/).
-- **Accessibility, tooling & testing:** [Accessibility](./guides/accessibility/),
-  [diagnostics, CLI and MCP server](./guides/diagnostics/), and
-  [testing with Vitest, a real browser and Jest](./guides/testing/).
-- **Components & packages:** [every package](./reference/packages/) in one
-  list; [`@hozo/ui` components](./components/), the
-  [compiled primitives](./reference/primitives/),
-  [headless patterns & form](./reference/patterns-and-form/),
-  [behaviors & i18n](./reference/behaviors/),
-  [navigation & deep links](./reference/navigation/) and
-  [typography & fonts](./reference/typography-and-fonts/).
-- **Drawing, media, or embedded pages:** [Graphics & Embedded Content](./graphics-and-media/)
-  brings together Charts, SVG, Canvas, Three.js, Video & Audio, WebView and
-  Maps.
-- **Agents & other renderers:** [A2UI](./renderers/a2ui/) renders an agent's
-  messages with your components, [Widgets](./renderers/widgets/) compiles to
-  SwiftUI and Jetpack Glance, and [NitroUI](./renderers/nitro-ui/) is an
-  experimental compile target.
-- **Migrating & benchmarks:** [Coming from shadcn/ui](./migration/from-shadcn/),
-  [Coming from NativeWind](./migration/from-nativewind/),
-  [Migration Audit (`hozo dry-fit`)](./migration/migration-audit/),
-  [React Native compatibility (`@hozo/rn-compat`)](./reference/rn-compat/),
-  the [Bluesky `social-app` case study](./migration/bluesky-case-study/), and
-  the [AI-written screen accessibility benchmark](./migration/ai-accessibility-benchmark/).
-- **Something went wrong:** [Troubleshooting](./troubleshooting/) collects the
-  traps people hit first, and [Diagnostic codes](./reference/diagnostics/)
-  explains every warning.
-- **How it works:** [How the packages stack](./concepts/packages/) and
-  [Architecture](./concepts/architecture/). For the reasoning behind the
-  design, see [RFCs](./concepts/rfcs/) and
-  [design decisions](./concepts/decisions/).
-- **Trying it without installing:** the [REPL](../repl/) compiles in your
-  browser, and the [Storybook](../storybook/) shows every component.
+<DocsStartCards locale="en" />
+
+## Keep reading
+
+- **New to Hozo:** follow [the dashboard tutorial](./tutorial/) on the Web and
+  [run it on iOS and Android](./tutorial-native/), or pick your bundler in
+  [Getting started](./getting-started/).
+- **Using pieces without adopting all of Hozo:** [Use packages standalone](./standalone/)
+  shows how to drop `@hozo/charts`, `@hozo/maps`, `@hozo/webview`, `@hozo/svg`,
+  `@hozo/canvas`, or `@hozo/three` into an existing app — and what adding the
+  Hozo plugin unlocks later.
+- **Core guides:** [Styling & layout](./guides/styles/),
+  [Theming & dark mode](./guides/theming/), [Forms](./guides/forms/),
+  [Accessibility](./guides/accessibility/),
+  [Diagnostics, CLI & MCP](./guides/diagnostics/), and
+  [Testing](./guides/testing/).
+- **Components, graphics & agents:** [`@hozo/ui` components](./components/),
+  [Graphics & Embedded Content](./graphics-and-media/),
+  [Agent-driven UI (A2UI)](./renderers/a2ui/), and
+  [SwiftUI & Jetpack Glance Widgets](./renderers/widgets/).
+- **Reference & how it works:** [Packages](./reference/packages/),
+  [Architecture](./concepts/architecture/),
+  [How the packages stack](./concepts/packages/),
+  [Troubleshooting](./troubleshooting/), and the interactive
+  [REPL](../repl/), [Storybook](../storybook/), and
+  [Conformance Matrix](../conformance/).
