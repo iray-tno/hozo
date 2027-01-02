@@ -49,6 +49,8 @@ const REACT = new Map(
   ]),
 )
 
+const NATIVE_SVG = `data:text/javascript,${['Svg', 'Path', 'Circle', 'Ellipse', 'Line', 'Polygon', 'Polyline', 'Rect'].map((tag) => `export const ${tag}='${tag}';`).join('')}`
+
 registerHooks({
   resolve(specifier, context, next) {
     const react = REACT.get(specifier)
@@ -100,6 +102,15 @@ registerHooks({
       if (entry === undefined) throw new Error(`no native entry for ${specifier}`)
       return { url: pathToFileURL(entry).href, shortCircuit: true }
     }
+    // What `@hozo/ui`'s Button draws its icon with. The SVG library is native
+    // code, so its elements are strings, as `react-native`'s are.
+    if (specifier === '@hozo/svg') {
+      return {
+        url: new URL('../../svg/src/icon.native.tsx', import.meta.url).href,
+        shortCircuit: true,
+      }
+    }
+    if (specifier === 'react-native-svg') return { url: NATIVE_SVG, shortCircuit: true }
     // Not a dependency of this package, so found from here: `@hozo/ui`'s Input
     // asks it whether it is in an `InputGroup`.
     if (specifier === '@hozo/form') {

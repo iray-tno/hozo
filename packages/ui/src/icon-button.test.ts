@@ -8,7 +8,11 @@ import { Button, type ButtonProps, IconButton, type IconButtonProps } from './in
 const classes = (html: string) => (/class="([^"]*)"/.exec(html)?.[1] ?? '').split(/\s+/)
 const icon = (props: Partial<IconButtonProps> = {}) =>
   renderToStaticMarkup(
-    createElement(IconButton, { accessibilityLabel: 'Close', icon: 'x', ...props }),
+    createElement(IconButton, {
+      accessibilityLabel: 'Close',
+      icon: [['path', { d: 'M0 0' }]],
+      ...props,
+    }),
   )
 const button = (props: ButtonProps = {}) =>
   renderToStaticMarkup(createElement(Button, props, 'Close'))
@@ -32,7 +36,7 @@ test('its name is its label, as a button and as a link', () => {
   assert.match(icon({ href: '/' }), /<a [^>]*aria-label="Close"/)
   assert.match(icon({ disabled: true }), /<button [^>]*disabled=""/)
   // @ts-expect-error -- an icon alone has no name.
-  const unnamed: IconButtonProps = { icon: 'x' }
+  const unnamed: IconButtonProps = { icon: [] }
   assert.ok(unnamed)
 })
 

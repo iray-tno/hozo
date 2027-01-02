@@ -15,6 +15,10 @@ your build's output. There is no prebuilt stylesheet to import.
 pnpm add @hozo/ui
 ```
 
+On React Native, also install `react-native-svg` (15.9.0 or later), which draws
+the icons, and rebuild the app. With Expo, run
+`npx expo install react-native-svg`.
+
 Then, next to `@import "tailwindcss"` in the stylesheet Hozo reads your
 tokens from:
 

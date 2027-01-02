@@ -16,9 +16,8 @@
 
 import { cx } from '@hozo/core'
 import { Button as ButtonPrimitive, type ButtonProps } from '@hozo/primitives'
-import type { ReactNode } from 'react'
 import type { HozoButtonSize, HozoButtonTone } from './button.tsx'
-import { ButtonIcon } from './button-icon.tsx'
+import { ButtonIcon, type HozoButtonIcon } from './button-icon.tsx'
 
 export type HozoIconButtonShape = 'square' | 'round'
 
@@ -26,10 +25,10 @@ export interface HozoIconButtonProps extends ButtonProps {
   /** What the button does, in words: an icon has no name of its own. */
   accessibilityLabel: string
   /**
-   * Such as `<Icon icon={Close} />` from `@hozo/svg`. The button sets its size,
-   * unless it has one of its own.
+   * `icon={Close}`, with `Close` from `lucide` or any data of that shape, or an
+   * element. The button sets its size, unless an element has one of its own.
    */
-  icon: ReactNode
+  icon: HozoButtonIcon
   /** The icon is all there is: a button with text is a `Button` with an `icon`. */
   children?: never
   tone?: HozoButtonTone

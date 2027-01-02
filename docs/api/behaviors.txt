@@ -692,21 +692,15 @@
     hozo.dataGrid.up
     hozo.dataGrid.updated
   hozoGanttChartMessages
-    hozo.ganttChart.addHint
-    hozo.ganttChart.addTask
     hozo.ganttChart.bar
     hozo.ganttChart.barAssigned
     hozo.ganttChart.barNoDays
-    hozo.ganttChart.earlier
-    hozo.ganttChart.editGroup
     hozo.ganttChart.effort
     hozo.ganttChart.empty
     hozo.ganttChart.factAfter
     hozo.ganttChart.factAssignee
     hozo.ganttChart.factDates
     hozo.ganttChart.label
-    hozo.ganttChart.later
-    hozo.ganttChart.longer
     hozo.ganttChart.noDays
     hozo.ganttChart.oneEffort
     hozo.ganttChart.oneTask
@@ -715,7 +709,6 @@
     hozo.ganttChart.scaleDay
     hozo.ganttChart.scaleMonth
     hozo.ganttChart.scaleWeek
-    hozo.ganttChart.shorter
     hozo.ganttChart.task
     hozo.ganttChart.tasks
     hozo.ganttChart.workingDays
@@ -940,21 +933,15 @@
     hozo.fileDropzone.tooSmall
     hozo.fileDropzone.unavailable
     hozo.fileDropzone.wrongType
-    hozo.ganttChart.addHint
-    hozo.ganttChart.addTask
     hozo.ganttChart.bar
     hozo.ganttChart.barAssigned
     hozo.ganttChart.barNoDays
-    hozo.ganttChart.earlier
-    hozo.ganttChart.editGroup
     hozo.ganttChart.effort
     hozo.ganttChart.empty
     hozo.ganttChart.factAfter
     hozo.ganttChart.factAssignee
     hozo.ganttChart.factDates
     hozo.ganttChart.label
-    hozo.ganttChart.later
-    hozo.ganttChart.longer
     hozo.ganttChart.noDays
     hozo.ganttChart.oneEffort
     hozo.ganttChart.oneTask
@@ -963,7 +950,6 @@
     hozo.ganttChart.scaleDay
     hozo.ganttChart.scaleMonth
     hozo.ganttChart.scaleWeek
-    hozo.ganttChart.shorter
     hozo.ganttChart.task
     hozo.ganttChart.tasks
     hozo.ganttChart.workingDays
@@ -1666,21 +1652,15 @@
     hozo.fileDropzone.tooSmall
     hozo.fileDropzone.unavailable
     hozo.fileDropzone.wrongType
-    hozo.ganttChart.addHint
-    hozo.ganttChart.addTask
     hozo.ganttChart.bar
     hozo.ganttChart.barAssigned
     hozo.ganttChart.barNoDays
-    hozo.ganttChart.earlier
-    hozo.ganttChart.editGroup
     hozo.ganttChart.effort
     hozo.ganttChart.empty
     hozo.ganttChart.factAfter
     hozo.ganttChart.factAssignee
     hozo.ganttChart.factDates
     hozo.ganttChart.label
-    hozo.ganttChart.later
-    hozo.ganttChart.longer
     hozo.ganttChart.noDays
     hozo.ganttChart.oneEffort
     hozo.ganttChart.oneTask
@@ -1689,7 +1669,6 @@
     hozo.ganttChart.scaleDay
     hozo.ganttChart.scaleMonth
     hozo.ganttChart.scaleWeek
-    hozo.ganttChart.shorter
     hozo.ganttChart.task
     hozo.ganttChart.tasks
     hozo.ganttChart.workingDays

@@ -278,7 +278,7 @@ A pressable control in four tones and two sizes.
 | --- | --- | --- | --- |
 | `tone?` | `"accent" \| "danger" \| "neutral" \| "quiet"` | `'neutral'` |  |
 | `size?` | `"md" \| "sm"` | `'md'` |  |
-| `icon?` | `ReactNode` | — | An icon to stand beside the text, such as `<Icon icon={Save} />` from `@hozo/svg`. |
+| `icon?` | `false \| ButtonIcon` | — | An icon to stand beside the text: `icon={Save}`, with `Save` from `lucide` or any data of that shape, or an element. |
 | `iconPosition?` | `"end" \| "start" \| "top"` | `'start'` | Before the text, after it, or above it. |
 | `shape?` | `"pill" \| "square"` | `'square'` | `pill` has round ends, with the icon in the centre of one. |
 | `children?` | `ReactNode` | — |  |
@@ -862,7 +862,7 @@ A button that is only an icon, with a name screen readers can say.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `accessibilityLabel` | `string` | — | What the button does, in words: an icon has no name of its own. |
-| `icon` | `ReactNode` | — | Such as `<Icon icon={Close} />` from `@hozo/svg`. |
+| `icon` | `ButtonIcon` | — | `icon={Close}`, with `Close` from `lucide` or any data of that shape, or an element. |
 | `children?` | `never` | — | The icon is all there is: a button with text is a `Button` with an `icon`. |
 | `tone?` | `"accent" \| "danger" \| "neutral" \| "quiet"` | `'neutral'` |  |
 | `size?` | `"md" \| "sm"` | `'md'` | 44px, or 36px for `sm`: a `Button`'s height. |

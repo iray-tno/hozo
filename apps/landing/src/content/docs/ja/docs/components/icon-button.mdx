@@ -22,6 +22,6 @@ import source from '../../../../../examples/ui/IconButtonDemo.tsx?raw'
 - **`accessibilityLabel`** は必須です。ボタンの名前はこれだけなので、アイコンの見た目（「マイナス」）ではなく、押すと何が起きるか（「1 つ減らす」）を書きます。
 - **`tone`** と **`size`** は `Button` と同じです。`md` は 44px、`sm` は 36px で、同じサイズの `Button` と高さが揃います。
 - **`shape`** は `square`（既定、`Button` と同じ角丸）または `round`（円）です。
-- **`icon`** には [`@hozo/svg`](../../graphics-and-media/svg/) の `Icon` などの要素を渡します。大きさは自動で決まり（アイコンに `size` を指定した場合はその大きさ）、色はボタンの文字と同じになります。
+- **`icon`** には [`Button`](../button/) と同じく、`lucide` の `Trash` のようなアイコンのデータか、要素を渡します。大きさは自動で決まり、色はボタンの文字と同じになります。
 
 アイコンが見えていても、意味が伝わるとは限りません。[`Tooltip`](../tooltip/) で囲むと名前を表示できます。

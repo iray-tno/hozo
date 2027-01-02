@@ -59,7 +59,8 @@
     "@hozo/patterns": "workspace:^",
     "@hozo/primitives": "workspace:^",
     "@hozo/typography": "workspace:^",
-    "marked": "^18.4.0"
+    "marked": "^18.4.0",
+    "@hozo/svg": "workspace:^"
   },
   "peerDependencies": {
     "react": "^19.0.0",

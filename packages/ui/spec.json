@@ -753,8 +753,8 @@
         {
           "name": "icon",
           "optional": true,
-          "type": "ReactNode",
-          "description": "An icon to stand beside the text, such as `<Icon icon={Save} />` from `@hozo/svg`.",
+          "type": "false | ButtonIcon",
+          "description": "An icon to stand beside the text: `icon={Save}`, with `Save` from `lucide` or any data of that shape, or an element.",
           "kind": "prop"
         },
         {
@@ -3353,8 +3353,8 @@
         {
           "name": "icon",
           "optional": false,
-          "type": "ReactNode",
-          "description": "Such as `<Icon icon={Close} />` from `@hozo/svg`.",
+          "type": "ButtonIcon",
+          "description": "`icon={Close}`, with `Close` from `lucide` or any data of that shape, or an element.",
           "kind": "prop"
         },
         {

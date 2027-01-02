@@ -2,9 +2,10 @@
  * The icon of a `Button` or an `IconButton`: how large it is, where it stands,
  * and that readers do not hear it. The button has a name already.
  *
- * `icon` is an element rather than an icon's data. Drawing the data here would
- * import `@hozo/svg`, and with it `react-native-svg`, into every application
- * that has a button: Metro does not tree-shake.
+ * `icon` is an icon's data, drawn here with `@hozo/svg`'s `Icon`, or an element
+ * for a picture that is not such data. So a Native application with a button
+ * needs `react-native-svg`, whether it draws icons or not: Metro does not
+ * tree-shake. The components' own marks will need it in any case.
  *
  * ## Why the spacing is here, as negative margins
  *
@@ -19,8 +20,18 @@
  */
 
 import { View } from '@hozo/core'
-import { cloneElement, isValidElement, type ReactNode } from 'react'
+// Apart from the value: where a build keeps `import { type … }` as an import,
+// the package's entry would load Skia.
+import type { IconNode } from '@hozo/svg'
+import { Icon } from '@hozo/svg'
+import { cloneElement, isValidElement, type ReactElement } from 'react'
 import type { HozoButtonSize } from './button.tsx'
+
+/**
+ * An icon as data, the shape `lucide` exports for every icon, or an element for
+ * anything else.
+ */
+export type HozoButtonIcon = IconNode | ReactElement
 
 // The icon is a little smaller than its box, which keeps lengths on the 4px
 // grid of `grid.test.ts`.
@@ -33,10 +44,10 @@ const TOP = 'flex flex-row size-6 shrink-0 items-center justify-center'
 const BARE = 'flex flex-row shrink-0 items-center justify-center'
 
 /** `icon` at `size`, unless it has a size of its own or cannot take one. */
-function sized(icon: ReactNode, size: number): ReactNode {
-  return isValidElement<{ size?: number | string }>(icon) &&
-    typeof icon.type !== 'string' &&
-    icon.props.size === undefined
+function sized(icon: HozoButtonIcon, size: number) {
+  if (!isValidElement<{ size?: number | string }>(icon))
+    return <Icon icon={icon as IconNode} size={size} />
+  return typeof icon.type !== 'string' && icon.props.size === undefined
     ? cloneElement(icon, { size })
     : icon
 }
@@ -47,7 +58,7 @@ export function ButtonIcon({
   at,
   pill = false,
 }: {
-  icon: ReactNode
+  icon: HozoButtonIcon
   size: HozoButtonSize
   /** `alone` is an `IconButton`'s. */
   at: 'start' | 'end' | 'top' | 'alone'
