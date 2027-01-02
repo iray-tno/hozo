@@ -38,4 +38,11 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     }
   }
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
+  // pnpm passes over a version published within the last day, so right after a
+  // release `latest` would install the one before it. The wait still applies to
+  // everybody else's packages.
+  writeFileSync(
+    path.join(destination, 'pnpm-workspace.yaml'),
+    "minimumReleaseAgeExclude:\n  - '@hozo/*'\n",
+  )
 }
