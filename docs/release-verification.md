@@ -115,9 +115,6 @@ OIDC release authentication. Remove the temporary secret and revoke its token
 after the first upload. See
 [Publishing](../CONTRIBUTING.md#publishing).
 
-**Due before the first tag after 0.12.0:** `create-hozo` has no Trusted Publisher
-yet. Configure it that day, then delete this paragraph.
-
 After the release, npm can take some minutes to show every package: `metro` and
 `storybook` 0.12.0 answered 404 for about four minutes after their upload had
 succeeded. Check again before treating one as missing.
